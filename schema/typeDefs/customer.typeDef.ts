@@ -1,13 +1,25 @@
 import gql from "graphql-tag";
 
 const customerTypeDef = gql`
-    type Customer {
-        id: ID,
-        firstName: String,
-        lastName: String,
-        email:String,
-        password: String
+
+ type Address {
+        street: String,
+        city: String,
+        postcode: String,
+        state: String,
+        country: String,
     }
+
+
+    type Customer {
+        id: ID!,
+        firstName: String!,
+        lastName: String!,
+        email:String!,
+        address: Address
+    }
+
+   
 
     input CustomerInput {
         firstName: String!,
@@ -19,7 +31,8 @@ const customerTypeDef = gql`
     input AddressInput {
         street: String!,
         city: String!,
-        zipcode: Int,
+        postcode: String!,
+        state: String!,
         country: String!,
     }
 
@@ -38,7 +51,7 @@ const customerTypeDef = gql`
     type Mutation {
         createCustomer(input:CustomerInput): Customer,
         deleteCustomer(id: ID): ReturnType,
-        updateAddress(input: AddressInput): ReturnType
+        updateAddress(input: AddressInput): Address
     }
 `
 

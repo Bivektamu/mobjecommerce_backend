@@ -2,7 +2,6 @@ import gql from "graphql-tag"
 
 const reviewTypeDef = gql`
 
-    scalar Date
     type Review {
         id: ID!,
         customerId: ID!,

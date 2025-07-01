@@ -1,6 +1,9 @@
 import gql from "graphql-tag"
 
 const globalTypeDef = gql`
+    scalar Date
+    scalar Upload
+
     type ReturnType {
         success: Boolean!
         message: String
@@ -26,7 +29,6 @@ const globalTypeDef = gql`
   type Query {
     getAuthStatus: getAuthStatusPayload
   }
-scalar Upload
   `
 
 export default globalTypeDef
