@@ -2,7 +2,7 @@
 
 ## Stack
 
-- **Language / Runtime**: TypeScript 5.4, Node.js
+- **Language / Runtime**: TypeScript 5.4, Node.js 26 (pinned in `package.json` engines and `.nvmrc`, and used by CI and Vercel)
 - **Framework**: Express 4 + Apollo Server 4 (GraphQL over HTTP)
 - **Database**: MongoDB via Mongoose 8
 - **Key dependencies**: Stripe (payments), AWS S3 (image storage), jsonwebtoken (auth), google-auth-library (Google sign in), bcrypt (password hashing)
