@@ -1,6 +1,6 @@
 # 0001: Test harness and smoke suite
 
-**Status:** In Progress
+**Status:** Accepted
 **Date:** 2026-09-09
 
 ## Summary
