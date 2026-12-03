@@ -1,4 +1,8 @@
 {
-  "gate": "typecheck+verify",
+  "tool": "jest",
+  "additionalTools": [],
+  "e2eTool": "none",
+  "testDir": "tests/",
+  "filePattern": "*.test.ts",
   "packageManager": "npm"
 }

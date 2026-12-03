@@ -10,7 +10,7 @@
 
 ## Build approach
 
-<TBD, set by /roadmap>
+Tracer Bullet. Each refactor slice lands end to end, verified green against the smoke suite before the next slice begins.
 
 ## Commands
 
@@ -21,16 +21,25 @@ npm install
 # Dev server (nodemon + ts-node on api/index.ts)
 npm run dev
 
+# Build to dist/, then run the compiled server
+npm run build
+npm start
+
+# Checks (also run by the pre commit hook and CI)
+npm run typecheck
+npm run lint
+npm run format:check
+
+# Jest smoke suite (boots the real server against an in memory MongoDB)
+npm test
+
 # One-off address book migration script
 npm run update:addressBook
-
-# Test (none defined)
-npm test
 ```
 
 ## ADRs
 
-Stored in `docs/adr/` (none yet).
+Stored in `docs/adr/`. One ADR so far: `0001-test-harness.md`.
 
 ## Rules
 
@@ -41,9 +50,11 @@ Stored in `docs/adr/` (none yet).
 - Authentication uses JWTs. The access token (15 minutes) is returned to the client; the refresh token (7 days) is stored in an httpOnly cookie at path `/graphql`. Resolvers read the user from `context.auth`.
 - Environment variables are read from `process.env` at use time (with `!`), not validated at startup. Secrets live in `.env` (gitignored).
 - Product images are uploaded to AWS S3 in `utilities/uploadImage.ts` and deleted via `utilities/deleteImages.ts`.
-- There are no tests yet. The `npm test` script is a placeholder that fails.
+- Tests live in `tests/` and run with Jest against an in memory MongoDB, booting the real Express and Apollo server over HTTP. See `tests/AGENTS.md`.
+- Vercel deploys `api/index.ts` as a serverless function, so it must default-export the request handler. A tracked `public/` folder must exist or the build fails with `STATIC_BUILD_NO_OUT_DIR`, and `main` plus `start` point at `dist/api/index.js`.
 
 ## Context files
 
 - [gqlSchema/AGENTS.md](gqlSchema/AGENTS.md) — GraphQL type definitions and resolvers
 - [dataLayer/AGENTS.md](dataLayer/AGENTS.md) — Mongoose schemas and the DB connection
+- [tests/AGENTS.md](tests/AGENTS.md) — Jest smoke suite, test client, seeds, and isolation rules

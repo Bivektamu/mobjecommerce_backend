@@ -6,8 +6,8 @@ Build approach: Tracer Bullet. Each refactor slice lands end to end, verified gr
 
 | # | Feature | Phase | Weight | Needs ADR | Status |
 |---|---|---|---|---|---|
-| 1 | Tooling and CI baseline | Foundation | medium | no | in-progress |
-| 2 | Test harness and smoke suite | Foundation | full | yes | in-progress |
+| 1 | Tooling and CI baseline | Foundation | medium | no | done |
+| 2 | Test harness and smoke suite | Foundation | full | yes | done |
 | 3 | Type system overhaul | Slice 1 | medium | no | planned |
 | 4 | Dead code removal | Slice 1 | lean | no | planned |
 | 5 | Resolver argument typing | Slice 2 | medium | no | planned |
@@ -18,7 +18,7 @@ Build approach: Tracer Bullet. Each refactor slice lands end to end, verified gr
 
 ## Foundation
 
-### 1. Tooling and CI baseline · medium · in progress
+### 1. Tooling and CI baseline · medium · done
 
 Intent: give the project guardrails so every later change is checked.
 
@@ -28,7 +28,7 @@ Done when: ESLint and Prettier run, a typecheck script passes clean, a real buil
 
 Code in eslint.config.mjs, .prettierrc.json, .husky/pre-commit, .github/workflows/ci.yml, and the scripts in package.json.
 
-### 2. Test harness and smoke suite · full
+### 2. Test harness and smoke suite · full · done
 
 Intent: build the safety net that makes the deep restructure safe.
 
@@ -44,7 +44,7 @@ Done when: a test runner boots the server and hits the core GraphQL queries and 
 
 Code in api/app.ts, jest.config.json, tests/, and the test job in .github/workflows/ci.yml.
 - [x] Verify it: /verify test harness
-- [ ] Test it: /test test harness
+- [x] Test it: /test test harness
 
 ## Slice 1
 
