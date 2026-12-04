@@ -59,8 +59,7 @@ const analyticsResolver = {
       );
       const totalLastMonthSales = lastMonthOrders.reduce((sum, order) => sum + order.total, 0);
 
-      let changeInOrders = 0,
-        changeInSales = 0;
+      let changeInSales = 0;
 
       if (totalCurrentMonthSales > 0 && totalLastMonthSales > 0) {
         changeInSales =
@@ -69,7 +68,6 @@ const analyticsResolver = {
           changeInSales = parseFloat(changeInSales.toFixed(2));
         }
       } else if (totalCurrentMonthSales > 0) {
-        changeInOrders = 100;
         changeInSales = 100;
       }
 

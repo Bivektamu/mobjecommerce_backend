@@ -1,15 +1,5 @@
-import { Query } from "mongoose";
 import Review from "../../dataLayer/schema/Review";
-import {
-  ErrorCode,
-  FormError,
-  MyContext,
-  ReviewType,
-  User,
-  UserRole,
-  ValidateSchema,
-} from "../../types";
-import verifyUser from "../../utilities/verifyUser";
+import { ErrorCode, FormError, MyContext, UserRole, ValidateSchema } from "../../types";
 import validateForm from "../../utilities/validateForm";
 import { GraphQLError } from "graphql";
 

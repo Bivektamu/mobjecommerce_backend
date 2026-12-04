@@ -9,7 +9,7 @@ Build approach: Tracer Bullet. Each refactor slice lands end to end, verified gr
 | 1 | Tooling and CI baseline | Foundation | medium | no | done |
 | 2 | Test harness and smoke suite | Foundation | full | yes | done |
 | 3 | Type system overhaul | Slice 1 | medium | no | done |
-| 4 | Dead code removal | Slice 1 | lean | no | planned |
+| 4 | Dead code removal | Slice 1 | lean | no | done |
 | 5 | Resolver argument typing | Slice 2 | medium | no | planned |
 | 6 | Shared auth and error helpers | Slice 2 | lean | no | planned |
 | 7 | Service and repository layer | Slice 3 | full | yes | planned |
@@ -58,13 +58,15 @@ Done when: types.ts uses primitives and consistent names, typos are fixed, array
 
 Code in types.ts, utilities/verifyUser.ts, utilities/uploadImage.ts, gqlSchema/resolvers/analytics.resolver.ts, gqlSchema/resolvers/product.resolver.ts, gqlSchema/resolvers/payment.resolver.ts, and dataLayer/schema/Order.ts.
 
-### 4. Dead code removal · lean
+### 4. Dead code removal · lean · done
 
 Intent: delete what is not used.
 
 Done when: the three copy files, the unused apollo-server-express dependency, unused imports, and commented out code are gone.
 
-- [ ] /develop cleanup
+- [x] /develop cleanup
+
+Code in package.json, eslint.config.mjs, and the resolvers and utilities that lost unused imports, variables, and commented out blocks.
 
 ## Slice 2
 

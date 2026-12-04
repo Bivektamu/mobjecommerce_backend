@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { Color, Order, OrderItem, OrderStatus, Size } from "../../types";
+import { Color, Order, OrderStatus, Size } from "../../types";
 import { AddressSchema } from "./User";
 
 const OrderItemSchema = new Schema(
@@ -117,7 +117,6 @@ const OrderSchema = new Schema(
     },
     stripePaymentIntentId: String,
     stripePaymentId: String,
-    // stripeCustomerId: String,
     tax: {
       type: Number,
       required: true,

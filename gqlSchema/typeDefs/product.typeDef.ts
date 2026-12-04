@@ -1,8 +1,5 @@
 import gql from "graphql-tag";
-// input EditProduct {
 
-//     newImgs:[inputProductImgWithUrl!],
-// }
 const productTypeDef = gql`
   enum Color {
     BLACK

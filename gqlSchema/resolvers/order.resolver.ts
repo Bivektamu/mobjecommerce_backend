@@ -1,6 +1,6 @@
 import UserSchem from "../../dataLayer/schema/User";
 import Order from "../../dataLayer/schema/Order";
-import { ErrorCode, MyContext, OrderItem, OrderStatus, User, UserRole } from "../../types";
+import { ErrorCode, MyContext, UserRole } from "../../types";
 import { GraphQLError } from "graphql";
 
 const orderResolver = {

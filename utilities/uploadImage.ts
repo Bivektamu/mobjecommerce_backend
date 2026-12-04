@@ -1,13 +1,11 @@
 import path from "path";
-import fs from "fs";
 import { InputProductImg } from "../types";
-import mongoose from "mongoose";
-import { S3Client } from "@aws-sdk/client-s3"; // ES Modules import
+import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 
 const uploadImage = async (item: InputProductImg, name: string, folder: string = "") => {
   const file = await item.img;
-  const { createReadStream, filename, mimetype, encoding } = await file;
+  const { createReadStream, filename, mimetype } = await file;
   const uploadUrl =
     folder + name + "-" + Date.now() + Math.floor(Math.random() * 1000) + path.extname(filename);
 
@@ -20,7 +18,6 @@ const uploadImage = async (item: InputProductImg, name: string, folder: string =
   try {
     const aws_client = new S3Client(config);
     const input = {
-      // PutObjectRequest
       ContentType: mimetype,
       Bucket: process.env.AWS_BUCKET as string,
       Key: uploadUrl,
@@ -45,34 +42,6 @@ const uploadImage = async (item: InputProductImg, name: string, folder: string =
     console.error("Error uploading file:", error);
     throw error;
   }
-
-  // const stream = createReadStream()
-  // const directory = path.join(process.cwd(), folder)
-
-  // // Check if the directory exists
-  // if (!fs.existsSync(directory)) {
-  //   // Create the directory (and any necessary subdirectories)
-
-  //   fs.mkdirSync(directory, { recursive: true });
-  // }
-
-  // let newName = filename as string
-
-  // newName = name + '-' + item._id + path.extname(filename)
-
-  // const pathName = path.join(directory, newName)
-
-  // stream.pipe(fs.createWriteStream(pathName))
-
-  // const url = `https://ecommerce-backend-ruby-rho.vercel.app${folder.replace('public', '')}/${newName}`
-
-  // const uploadedImage = {
-  //   _id: item._id,
-  //   url,
-  //   fileName: newName
-  // }
-
-  // return uploadedImage
 };
 
 export default uploadImage;

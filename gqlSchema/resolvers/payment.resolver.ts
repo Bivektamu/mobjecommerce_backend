@@ -1,14 +1,5 @@
 import { GraphQLError } from "graphql";
-import {
-  Address,
-  Color,
-  CreateOrder,
-  ErrorCode,
-  MyContext,
-  OrderItem,
-  OrderStatus,
-  Size,
-} from "../../types";
+import { CreateOrder, ErrorCode, MyContext, OrderItem, OrderStatus } from "../../types";
 import Product from "../../dataLayer/schema/Product";
 import Order from "../../dataLayer/schema/Order";
 import getOrderNumber from "../../utilities/getOrderNumber";
@@ -209,7 +200,6 @@ const paymentResolvers = {
       }
       return order;
     },
-    // (paymentIntentId: String!): Order
   },
 };
 
