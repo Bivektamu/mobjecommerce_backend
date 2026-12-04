@@ -40,7 +40,7 @@ export interface LoginInput {
 }
 
 export interface InputId {
-  id: string;
+  id?: string;
 }
 
 export interface CustomJwtPayload extends JwtPayload {
@@ -73,10 +73,10 @@ export interface FormError {
   [key: string]: string;
 }
 
-export interface ValidateSchema<T> {
+export interface ValidateSchema {
   name: string;
   type: string;
-  value: T;
+  value: unknown;
   msg?: string;
   required?: boolean;
 }
@@ -159,9 +159,16 @@ export interface RefundSchema {
   createdAt: Date;
 }
 
+export interface OrderItemInput {
+  productId: string;
+  color: Color;
+  quantity: number;
+  size: Size;
+}
+
 export interface CreateOrder {
   input: {
-    items: OrderItem[];
+    items: OrderItemInput[];
     shippingAddress: Address;
     billingAddress: Omit<Address, "label" | "setAsDefault">;
     email?: string;
@@ -213,4 +220,155 @@ export interface GoogleUserInfo {
   email: string;
   email_verified: boolean;
   locale: string;
+}
+
+/* GraphQL resolver argument shapes. They mirror the type definitions in gqlSchema/typeDefs. */
+
+export type NoArgs = Record<string, never>;
+
+export interface ProductImageUrl {
+  id: string;
+  url: string;
+}
+
+export interface UploadedProductImage {
+  url: string;
+}
+
+export interface CreateProductInput {
+  title: string;
+  slug: string;
+  description: string;
+  colors: Color[];
+  sizes: Size[];
+  price: number;
+  quantity: number;
+  category: string;
+  sku: string;
+  stockStatus: boolean;
+  featured: boolean;
+  imgs: InputProductImg[];
+}
+
+export interface CreateProductArgs {
+  input: CreateProductInput;
+}
+
+export interface EditProductInput {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  colors: Color[];
+  sizes: Size[];
+  price: number;
+  quantity: number;
+  category: string;
+  sku: string;
+  stockStatus: boolean;
+  featured: boolean;
+  oldImgs: ProductImageUrl[];
+  newImgs: InputProductImg[];
+}
+
+export interface EditProductArgs {
+  input: EditProductInput;
+}
+
+export interface OrdersArgs {
+  limit?: number;
+}
+
+export interface OrderByNumberArgs {
+  orderNumber?: string;
+}
+
+export interface OrderStatusInput {
+  id: string;
+  status: OrderStatus;
+}
+
+export interface UpdateOrderStatusArgs {
+  input: OrderStatusInput;
+}
+
+export interface UserOrdersArgs {
+  id?: string;
+}
+
+export interface WishListProductInput {
+  id: string;
+}
+
+export interface WishListInput {
+  userId: string;
+  products?: WishListProductInput[];
+}
+
+export interface WishListByUserIdArgs {
+  userId?: string;
+}
+
+export interface AddToWishListArgs {
+  input: WishListInput;
+}
+
+export interface CreateReviewInput {
+  userId: string;
+  productId: string;
+  rating: number;
+  review: string;
+}
+
+export interface CreateReviewArgs {
+  input: CreateReviewInput;
+}
+
+export interface EditReviewInput {
+  id: string;
+  rating: number;
+  review: string;
+}
+
+export interface EditReviewArgs {
+  input: EditReviewInput;
+}
+
+export interface CreateUserInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+}
+
+export interface CreateUserArgs {
+  input: CreateUserInput;
+}
+
+export interface UpdateAccountInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+export interface UpdateAccountArgs {
+  input: UpdateAccountInput;
+}
+
+export interface LogInGoogleUserArgs {
+  credential: string;
+}
+
+export interface ChangePasswordInput {
+  id: string;
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordArgs {
+  input: ChangePasswordInput;
+}
+
+export interface OrderByPaymentIntentArgs {
+  paymentIntentId: string;
 }

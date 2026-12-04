@@ -55,6 +55,21 @@ const REGISTER_USER_MUTATION = `
   }
 `;
 
+const LOG_IN_USER_MUTATION = `
+  mutation LogInUser($input: LogInInput!) {
+    logInUser(input: $input) {
+      accessToken
+      isLoggedIn
+    }
+  }
+`;
+
+const CHANGE_PASSWORD_MUTATION = `
+  mutation ChangePassword($input: ChangePassword) {
+    changePassWord(input: $input)
+  }
+`;
+
 describe("auth smoke suite", () => {
   it("registers a user and logs the user in over HTTP", async () => {
     const created = await registerCustomer({
@@ -170,5 +185,55 @@ describe("auth smoke suite", () => {
     expectNoErrors(statusResponse);
     expect(statusResponse.body.data.getAuthStatus.user.role).toBe("admin");
     expect(statusResponse.body.data.getAuthStatus.user.id).toBe(session.userId);
+  });
+
+  it("changes the password of a signed in customer", async () => {
+    const email = "rotate.password@example.com";
+    const session = await registerAndLogin({ email });
+
+    const response = await graphQL({
+      query: CHANGE_PASSWORD_MUTATION,
+      variables: {
+        input: { id: session.userId, currentPassword: "Password123!", newPassword: "BrandNew1!" },
+      },
+      token: session.accessToken,
+    });
+
+    expectNoErrors(response);
+    expect(response.body.data.changePassWord).toBe(true);
+
+    const oldPasswordLogin = await graphQL({
+      query: LOG_IN_USER_MUTATION,
+      variables: { input: { email, password: "Password123!" } },
+    });
+    expect(getErrorCode(oldPasswordLogin)).toBe("BAD_CREDENTIALS");
+
+    const newPasswordLogin = await graphQL({
+      query: LOG_IN_USER_MUTATION,
+      variables: { input: { email, password: "BrandNew1!" } },
+    });
+    expectNoErrors(newPasswordLogin);
+    expect(newPasswordLogin.body.data.logInUser.accessToken).toBeTruthy();
+  });
+
+  it("returns changePassWord field errors under extensions.extra", async () => {
+    const session = await registerAndLogin({ email: "weak.password@example.com" });
+
+    const response = await graphQL({
+      query: CHANGE_PASSWORD_MUTATION,
+      variables: {
+        input: {
+          id: session.userId,
+          currentPassword: "Password123!",
+          newPassword: "weak",
+        },
+      },
+      token: session.accessToken,
+    });
+
+    expect(getErrorCode(response)).toBe("VALIDATION_ERROR");
+    const extensions = response.body.errors[0].extensions;
+    expect(extensions.extra).toHaveProperty("password");
+    expect(extensions).not.toHaveProperty("extras");
   });
 });

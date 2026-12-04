@@ -204,4 +204,31 @@ describe("review smoke suite", () => {
     expect(reviews[0].userId.firstName).toBe("Jane");
     expect(reviews[0].productId.title).toBe("Listed Tee");
   });
+
+  it("fails the review operations with NOT_AUTHENTICATED for a guest", async () => {
+    const missingId = "000000000000000000000000";
+
+    const listResponse = await graphQL({ query: REVIEWS_QUERY });
+    expect(getErrorCode(listResponse)).toBe("NOT_AUTHENTICATED");
+
+    const createResponse = await graphQL({
+      query: CREATE_REVIEW_MUTATION,
+      variables: {
+        input: { userId: missingId, productId: missingId, rating: 5, review: "guest" },
+      },
+    });
+    expect(getErrorCode(createResponse)).toBe("NOT_AUTHENTICATED");
+
+    const editResponse = await graphQL({
+      query: EDIT_REVIEW_MUTATION,
+      variables: { input: { id: missingId, rating: 4, review: "guest" } },
+    });
+    expect(getErrorCode(editResponse)).toBe("NOT_AUTHENTICATED");
+
+    const deleteResponse = await graphQL({
+      query: DELETE_REVIEW_MUTATION,
+      variables: { id: missingId },
+    });
+    expect(getErrorCode(deleteResponse)).toBe("NOT_AUTHENTICATED");
+  });
 });

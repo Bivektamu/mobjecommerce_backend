@@ -1,5 +1,11 @@
-import { GraphQLError } from "graphql";
-import { CreateOrder, ErrorCode, MyContext, OrderItem, OrderStatus } from "../../types";
+import {
+  CreateOrder,
+  ErrorCode,
+  MyContext,
+  OrderByPaymentIntentArgs,
+  OrderItem,
+  OrderStatus,
+} from "../../types";
 import Product from "../../dataLayer/schema/Product";
 import Order from "../../dataLayer/schema/Order";
 import getOrderNumber from "../../utilities/getOrderNumber";
@@ -7,39 +13,25 @@ import { stripe } from "../../lib/stripe";
 import User from "../../dataLayer/schema/User";
 import getCountryCode from "../../utilities/getCountryCode";
 import Stripe from "stripe";
+import gqlError from "../../utilities/graphQLError";
 
-interface IntentPaymentId {
-  paymentIntentId: string;
-}
+type OrderDocument = InstanceType<typeof Order>;
 
 const paymentResolvers = {
   Mutation: {
-    createPaymentIntent: async (_: any, args: CreateOrder, context: MyContext) => {
+    createPaymentIntent: async (_parent: unknown, args: CreateOrder, context: MyContext) => {
       const { items, shippingAddress, email, billingAddress } = args.input;
       const { auth } = context;
-      console.log(email);
 
       if (!email && !auth) {
-        throw new GraphQLError("User Id or email not provided", {
-          extensions: {
-            code: ErrorCode.INPUT_ERROR,
-          },
-        });
+        throw gqlError("User Id or email not provided", ErrorCode.INPUT_ERROR);
       }
 
       if (!items.length) {
-        throw new GraphQLError("Cart is Empty", {
-          extensions: {
-            code: ErrorCode.INPUT_ERROR,
-          },
-        });
+        throw gqlError("Cart is Empty", ErrorCode.INPUT_ERROR);
       }
       if (!shippingAddress) {
-        throw new GraphQLError("Shipping Address is missing", {
-          extensions: {
-            code: ErrorCode.INPUT_ERROR,
-          },
-        });
+        throw gqlError("Shipping Address is missing", ErrorCode.INPUT_ERROR);
       }
 
       const products = await Product.find({
@@ -54,7 +46,7 @@ const paymentResolvers = {
         const product = products.find((p) => p.id === item.productId);
 
         if (!product) {
-          throw new GraphQLError("Invalid Product in cart");
+          throw gqlError("Invalid Product in cart", ErrorCode.INPUT_ERROR);
         }
 
         subTotal += item.quantity * product.price;
@@ -83,17 +75,13 @@ const paymentResolvers = {
       const orderNumber = await getOrderNumber();
 
       let newPaymentIntent: Stripe.PaymentIntentCreateParams;
-      let order;
+      let order: OrderDocument;
 
       if (auth) {
         const user = await User.findById(auth.id);
 
         if (!user) {
-          throw new GraphQLError("User not found", {
-            extensions: {
-              code: ErrorCode.USER_NOT_FOUND,
-            },
-          });
+          throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
         }
 
         const customer = {
@@ -189,14 +177,10 @@ const paymentResolvers = {
     },
   },
   Query: {
-    orderByPaymentIntent: async (_: any, args: IntentPaymentId) => {
+    orderByPaymentIntent: async (_parent: unknown, args: OrderByPaymentIntentArgs) => {
       const order = await Order.findOne({ stripePaymentIntentId: args.paymentIntentId });
       if (!order) {
-        throw new GraphQLError("Order not found", {
-          extensions: {
-            code: ErrorCode.NOT_FOUND,
-          },
-        });
+        throw gqlError("Order not found", ErrorCode.NOT_FOUND);
       }
       return order;
     },

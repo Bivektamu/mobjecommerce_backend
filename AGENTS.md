@@ -50,7 +50,7 @@ Stored in `docs/adr/`. One ADR so far: `0001-test-harness.md`.
 - Authentication uses JWTs. The access token (15 minutes) is returned to the client; the refresh token (7 days) is stored in an httpOnly cookie at path `/graphql`. Resolvers read the user from `context.auth`.
 - Environment variables are read from `process.env` at use time (with `!`), not validated at startup. Secrets live in `.env` (gitignored).
 - Product images are uploaded to AWS S3 in `utilities/uploadImage.ts` and deleted via `utilities/deleteImages.ts`.
-- Tests live in `tests/` and run with Jest against an in memory MongoDB, booting the real Express and Apollo server over HTTP. See `tests/AGENTS.md`.
+- Tests live in `tests/` and run with Jest. The smoke suites boot the real Express and Apollo server over HTTP against an in memory MongoDB; helper unit tests under `tests/utilities` import modules directly. See `tests/AGENTS.md`.
 - Vercel deploys `api/index.ts` as a serverless function, so it must default-export the request handler. A tracked `public/` folder must exist or the build fails with `STATIC_BUILD_NO_OUT_DIR`, and `main` plus `start` point at `dist/api/index.js`.
 
 ## Context files

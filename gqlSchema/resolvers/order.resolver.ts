@@ -1,109 +1,65 @@
 import UserSchem from "../../dataLayer/schema/User";
 import Order from "../../dataLayer/schema/Order";
-import { ErrorCode, MyContext, UserRole } from "../../types";
-import { GraphQLError } from "graphql";
+import {
+  ErrorCode,
+  MyContext,
+  OrderByNumberArgs,
+  OrdersArgs,
+  UpdateOrderStatusArgs,
+  UserOrdersArgs,
+} from "../../types";
+import { requireAdmin, requireAuth } from "../../utilities/authGuards";
+import gqlError from "../../utilities/graphQLError";
 
 const orderResolver = {
   Query: {
-    orders: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verified", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    orders: async (_parent: unknown, args: OrdersArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const limit = args.limit;
-      const orders = await Order.find()
-        .sort({
-          createdAt: -1,
-        })
-        .limit(limit);
+      const ordersQuery = Order.find().sort({
+        createdAt: -1,
+      });
+      if (limit !== undefined) ordersQuery.limit(limit);
+      const orders = await ordersQuery;
       return orders;
     },
 
-    userOrders: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verified", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
+    userOrders: async (_parent: unknown, args: UserOrdersArgs, context: MyContext) => {
+      requireAuth(context);
 
       const id = args.id;
       const findUser = await UserSchem.findById(id);
       if (!findUser) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
 
       const orders = await Order.find({ userId: id }).sort({ createdAt: -1 });
       return orders;
     },
 
-    orderByNumber: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verified", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
+    orderByNumber: async (_parent: unknown, args: OrderByNumberArgs, context: MyContext) => {
+      requireAuth(context);
 
       const orderNumber = args.orderNumber;
       if (!orderNumber) {
-        throw new GraphQLError("Order number not provided", {
-          extensions: {
-            code: ErrorCode.INPUT_ERROR,
-          },
-        });
+        throw gqlError("Order number not provided", ErrorCode.INPUT_ERROR);
       }
 
       const order = await Order.find({ orderNumber });
       if (order.length < 1) {
-        throw new GraphQLError("Order not found", {
-          extensions: {
-            code: ErrorCode.INPUT_ERROR,
-          },
-        });
+        throw gqlError("Order not found", ErrorCode.INPUT_ERROR);
       }
       return order[0];
     },
   },
   Mutation: {
-    updateOrderStatus: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verified", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    updateOrderStatus: async (
+      _parent: unknown,
+      args: UpdateOrderStatusArgs,
+      context: MyContext,
+    ) => {
+      requireAdmin(context);
 
       const { id, status } = args.input;
 
