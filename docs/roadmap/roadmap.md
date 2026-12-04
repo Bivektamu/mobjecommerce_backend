@@ -8,7 +8,7 @@ Build approach: Tracer Bullet. Each refactor slice lands end to end, verified gr
 |---|---|---|---|---|---|
 | 1 | Tooling and CI baseline | Foundation | medium | no | done |
 | 2 | Test harness and smoke suite | Foundation | full | yes | done |
-| 3 | Type system overhaul | Slice 1 | medium | no | planned |
+| 3 | Type system overhaul | Slice 1 | medium | no | done |
 | 4 | Dead code removal | Slice 1 | lean | no | planned |
 | 5 | Resolver argument typing | Slice 2 | medium | no | planned |
 | 6 | Shared auth and error helpers | Slice 2 | lean | no | planned |
@@ -48,13 +48,15 @@ Code in api/app.ts, jest.config.json, tests/, and the test job in .github/workfl
 
 ## Slice 1
 
-### 3. Type system overhaul · medium
+### 3. Type system overhaul · medium · done
 
 Intent: make the shared types honest before touching resolvers.
 
 Done when: types.ts uses primitives and consistent names, typos are fixed, arrays are arrays, and the whole codebase still compiles.
 
-- [ ] /develop types
+- [x] /develop types
+
+Code in types.ts, utilities/verifyUser.ts, utilities/uploadImage.ts, gqlSchema/resolvers/analytics.resolver.ts, gqlSchema/resolvers/product.resolver.ts, gqlSchema/resolvers/payment.resolver.ts, and dataLayer/schema/Order.ts.
 
 ### 4. Dead code removal · lean
 

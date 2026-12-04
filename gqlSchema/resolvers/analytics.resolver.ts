@@ -6,7 +6,7 @@ import {
   OrderItemPopulated,
   OrderItemsCategoryCounter,
   OrderStatus,
-  unknownShape,
+  UnknownShape,
   UserRole,
 } from "../../types";
 
@@ -231,7 +231,7 @@ const analyticsResolver = {
         .lean();
 
       if (monthlySales.length > 0) {
-        const groupedBySales = monthlySales.reduce((acc: unknownShape, { total, createdAt }) => {
+        const groupedBySales = monthlySales.reduce((acc: UnknownShape, { total, createdAt }) => {
           const tempDate = new Date(createdAt).toISOString().split("T")[0];
           if (!acc[tempDate]) {
             acc[tempDate] = 0;
@@ -322,7 +322,7 @@ const analyticsResolver = {
 
       const orderItems = [...monthlyOrders.flatMap((order) => order.items)];
 
-      const catCounter: unknownShape = {};
+      const catCounter: UnknownShape = {};
       let orderByCategory: OrderItemsCategoryCounter[] = [];
       if (orderItems.length > 0) {
         orderItems.map((order: OrderItemPopulated) => {

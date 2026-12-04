@@ -1,11 +1,11 @@
 import path from "path";
 import fs from "fs";
-import { inputProductImg } from "../types";
+import { InputProductImg } from "../types";
 import mongoose from "mongoose";
 import { S3Client } from "@aws-sdk/client-s3"; // ES Modules import
 import { Upload } from "@aws-sdk/lib-storage";
 
-const uploadImage = async (item: inputProductImg, name: string, folder: string = "") => {
+const uploadImage = async (item: InputProductImg, name: string, folder: string = "") => {
   const file = await item.img;
   const { createReadStream, filename, mimetype, encoding } = await file;
   const uploadUrl =
