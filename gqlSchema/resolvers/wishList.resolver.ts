@@ -1,7 +1,6 @@
 import { GraphQLError } from "graphql";
 import WishList from "../../dataLayer/schema/WishList";
 import { ErrorCode, MyContext, UserRole } from "../../types";
-import verifyUser from "../../utilities/verifyUser";
 
 const wishListResolver = {
   Query: {

@@ -1,20 +1,16 @@
-import fs from "fs";
-import path from "path";
-
 import Product from "../../dataLayer/schema/Product";
-import verifyUser from "../../utilities/verifyUser";
 import uploadImage from "../../utilities/uploadImage";
-import { ErrorCode, InputProductImg, MyContext, ProductImage, UserRole } from "../../types";
+import { ErrorCode, InputProductImg, MyContext, UserRole } from "../../types";
 import deleteImages from "../../utilities/deleteImages";
 import { GraphQLError } from "graphql";
 
 const productResolver = {
   Query: {
-    products: async (parent: any, args: any, context: MyContext) => {
+    products: async (_parent: any, _args: any, _context: MyContext) => {
       const products = await Product.find();
       return products;
     },
-    product: async (parent: any, args: any, context: MyContext) => {
+    product: async (parent: any, args: any, _context: MyContext) => {
       const id = args.id;
       const findproduct = await Product.findById(id);
       return findproduct;
@@ -133,7 +129,7 @@ const productResolver = {
 
       let toUpdateImgs = [...oldImgs];
 
-      // loop thorugh old images and filter out if it exists in new images or not
+      // Loop through old images and keep only the ones that are still in the product
       if (productExists.imgs.length > oldImgs.length) {
         const imgToDelete = productExists.imgs
           .filter((img) => oldImgs.findIndex((oldImg: any) => oldImg.id === img.id) < 0)

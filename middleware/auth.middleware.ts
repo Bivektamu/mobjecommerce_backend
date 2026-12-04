@@ -1,15 +1,14 @@
 import verifyUser from "../utilities/verifyUser";
-import { sign, verify } from "jsonwebtoken";
+import { sign } from "jsonwebtoken";
 import { CustomJwtPayload, ErrorCode } from "../types";
 import { GraphQLError } from "graphql";
-import { Request, Response } from "express";
+import { Response } from "express";
 
 export const getAuth = (access_token: string | null) => {
   if (!access_token) return null;
 
   const JWT_SECRET = process.env.JWT_ACCESS_TOKEN_SECRET!; // because in serverless environment this variable is gurranted to run and be available at runtime but not sure in build time
   const auth = verifyUser(access_token.replace("Bearer ", ""), JWT_SECRET);
-  // const auth: CustomJwtPayload = verify(access_token, JWT_SECRET) as CustomJwtPayload
   return auth;
 };
 

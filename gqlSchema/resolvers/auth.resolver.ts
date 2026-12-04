@@ -13,7 +13,7 @@ import {
 import validateForm from "../../utilities/validateForm";
 import User from "../../dataLayer/schema/User";
 import bcrypt from "bcrypt";
-import { GoogleAuth, OAuth2Client } from "google-auth-library";
+import { OAuth2Client } from "google-auth-library";
 import { GraphQLError } from "graphql";
 import { createJwtTokens, resetCookies, setCookies } from "../../middleware/auth.middleware";
 const authResolver = {

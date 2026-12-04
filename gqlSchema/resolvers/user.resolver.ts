@@ -11,7 +11,6 @@ import {
 } from "../../types";
 import validateForm from "../../utilities/validateForm";
 import bcrypt from "bcrypt";
-import verifyUser from "../../utilities/verifyUser";
 import { GraphQLError } from "graphql";
 
 const userRresolver = {

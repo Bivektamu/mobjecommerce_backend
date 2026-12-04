@@ -2,7 +2,6 @@ import { GraphQLUpload } from "graphql-upload-ts";
 import adminRresolver from "./auth.resolver";
 import userRresolver from "./user.resolver";
 import productResolver from "./product.resolver";
-import verifyUser from "../../utilities/verifyUser";
 import orderResolver from "./order.resolver";
 import wishListResolver from "./wishList.resolver";
 import reviewResolver from "./review.resolver";

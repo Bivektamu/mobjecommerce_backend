@@ -13,8 +13,11 @@ export default tseslint.config(
     rules: {
       // Existing resolvers use `any` today. The resolver typing slice removes it.
       "@typescript-eslint/no-explicit-any": "off",
-      // Unused imports and locals are removed in the dead code removal slice.
-      "@typescript-eslint/no-unused-vars": "off",
+      // Keep the tree free of dead code now that the removal slice is done.
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
     },
   },
 );
