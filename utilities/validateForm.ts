@@ -1,10 +1,11 @@
-import { FormError, ValidateSchema } from "../types";
+import { ErrorCode, FormError, ValidateSchema } from "../types";
+import gqlError from "./graphQLError";
 
 const validEmail: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const passwordRegex: RegExp =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 
-const validateForm = (validateSchema: ValidateSchema<any>[]) => {
+const validateForm = (validateSchema: ValidateSchema[]) => {
   let errors: FormError = {};
   validateSchema.map((schema) => {
     const { name, type, value, msg, required } = schema;
@@ -40,7 +41,7 @@ const validateForm = (validateSchema: ValidateSchema<any>[]) => {
         case "alphaNumeric": {
           const regex: RegExp = /^[A-Za-z].*[0-9]$/;
 
-          if (!regex.test(value)) {
+          if (!regex.test(String(value))) {
             const error = {
               [name]: msg || `Please insert value in alpha numeric format.`,
             };
@@ -50,7 +51,7 @@ const validateForm = (validateSchema: ValidateSchema<any>[]) => {
           break;
         }
         case "email": {
-          if (!validEmail.test(value)) {
+          if (!validEmail.test(String(value))) {
             const error = {
               email: msg || `Please insert email in correct format.`,
             };
@@ -60,7 +61,7 @@ const validateForm = (validateSchema: ValidateSchema<any>[]) => {
           break;
         }
         case "password": {
-          if (!passwordRegex.test(value)) {
+          if (!passwordRegex.test(String(value))) {
             const error = {
               password:
                 msg ||
@@ -73,7 +74,7 @@ const validateForm = (validateSchema: ValidateSchema<any>[]) => {
           break;
         }
         case "number":
-          if (value <= 0) {
+          if (Number(value) <= 0) {
             if (required !== false) {
               const error = {
                 [name]: msg || `Please insert valid ${name}.`,
@@ -91,6 +92,16 @@ const validateForm = (validateSchema: ValidateSchema<any>[]) => {
   });
 
   return errors;
+};
+
+/**
+ * Runs the form validation and throws a VALIDATION_ERROR carrying the field errors.
+ */
+export const validateOrThrow = (validateSchema: ValidateSchema[], message: string): void => {
+  const errors: FormError = validateForm(validateSchema);
+  if (Object.keys(errors).length > 0) {
+    throw gqlError(message, ErrorCode.VALIDATION_ERROR, errors);
+  }
 };
 
 export default validateForm;

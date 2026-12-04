@@ -12,13 +12,13 @@ import paymentResolvers from "./payment.resolver";
 const DateScalar = new GraphQLScalarType({
   name: "Date",
   description: "Date custom scalar type",
-  serialize(value: any) {
+  serialize(value: unknown) {
     // Convert outgoing Date to ISO string
-    return value.toISOString();
+    return (value as Date).toISOString();
   },
-  parseValue(value: any) {
+  parseValue(value: unknown) {
     // Convert incoming ISO string to Date
-    return new Date(value);
+    return new Date(value as string);
   },
   parseLiteral(ast) {
     if (ast.kind === Kind.STRING) {

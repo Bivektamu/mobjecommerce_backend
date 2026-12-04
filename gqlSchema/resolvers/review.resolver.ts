@@ -1,18 +1,23 @@
 import Review from "../../dataLayer/schema/Review";
-import { ErrorCode, FormError, MyContext, UserRole, ValidateSchema } from "../../types";
-import validateForm from "../../utilities/validateForm";
-import { GraphQLError } from "graphql";
+import {
+  CreateReviewArgs,
+  EditReviewArgs,
+  ErrorCode,
+  InputId,
+  MyContext,
+  NoArgs,
+  ValidateSchema,
+} from "../../types";
+import { validateOrThrow } from "../../utilities/validateForm";
+import { requireAdmin, requireAuth, requireCustomer } from "../../utilities/authGuards";
+import gqlError from "../../utilities/graphQLError";
 
 const reviewResolver = {
   Query: {
-    productReviews: async (parent: any, args: any) => {
+    productReviews: async (_parent: unknown, args: InputId) => {
       const productId = args.id;
       if (!productId) {
-        throw new GraphQLError("Product ID not provided", {
-          extensions: {
-            code: ErrorCode.INPUT_ERROR,
-          },
-        });
+        throw gqlError("Product ID not provided", ErrorCode.INPUT_ERROR);
       }
       const reviews = await Review.find({ productId }).populate(
         "userId",
@@ -21,23 +26,8 @@ const reviewResolver = {
       return reviews;
     },
 
-    reviews: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("Not Authenticated", {
-          extensions: {
-            code: ErrorCode.JWT_TOKEN_MISSING,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    reviews: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const reviews = await Review.find()
         .populate("userId", "firstName lastName email")
@@ -47,42 +37,19 @@ const reviewResolver = {
   },
 
   Mutation: {
-    createReview: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("Not Authenticated", {
-          extensions: {
-            code: ErrorCode.JWT_TOKEN_MISSING,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.CUSTOMER) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    createReview: async (_parent: unknown, args: CreateReviewArgs, context: MyContext) => {
+      requireCustomer(context);
 
       const { rating, productId, userId, review } = args.input;
 
-      const validateSchema: ValidateSchema<any>[] = [
+      const validateSchema: ValidateSchema[] = [
         { value: rating, name: "rating", type: "number" },
         { value: productId, name: "productId", type: "string" },
         { value: userId, name: "userId", type: "string" },
         { value: review, name: "review", type: "string" },
       ];
 
-      const errors: FormError = validateForm(validateSchema);
-      if (Object.keys(errors).length > 0) {
-        throw new GraphQLError("Login fields error", {
-          extensions: {
-            code: ErrorCode.VALIDATION_ERROR,
-            extra: errors,
-          },
-        });
-      }
+      validateOrThrow(validateSchema, "Login fields error");
 
       const newReview = new Review({
         rating,
@@ -94,39 +61,17 @@ const reviewResolver = {
       return await newReview.save();
     },
 
-    editReview: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("Not Authenticated", {
-          extensions: {
-            code: ErrorCode.JWT_TOKEN_MISSING,
-          },
-        });
-      }
+    editReview: async (_parent: unknown, args: EditReviewArgs, context: MyContext) => {
+      requireCustomer(context);
 
-      if (auth.role !== UserRole.CUSTOMER) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
       const { rating, review, id } = args.input;
 
-      const validateSchema: ValidateSchema<any>[] = [
+      const validateSchema: ValidateSchema[] = [
         { value: rating, name: "rating", type: "number" },
         { value: review, name: "review", type: "string" },
       ];
 
-      const errors: FormError = validateForm(validateSchema);
-      if (Object.keys(errors).length > 0) {
-        throw new GraphQLError("Edit Review fields error", {
-          extensions: {
-            code: ErrorCode.VALIDATION_ERROR,
-            extra: errors,
-          },
-        });
-      }
+      validateOrThrow(validateSchema, "Edit Review fields error");
 
       const editedReview = await Review.findByIdAndUpdate(id, {
         rating,
@@ -136,15 +81,8 @@ const reviewResolver = {
       return editedReview;
     },
 
-    deleteReview: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("Not Authenticated", {
-          extensions: {
-            code: ErrorCode.JWT_TOKEN_MISSING,
-          },
-        });
-      }
+    deleteReview: async (_parent: unknown, args: InputId, context: MyContext) => {
+      requireAuth(context);
 
       const { id } = args;
       const deletedReview = await Review.findByIdAndDelete(id);
@@ -153,11 +91,7 @@ const reviewResolver = {
           success: true,
         };
       }
-      throw new GraphQLError("Review not found", {
-        extensions: {
-          code: ErrorCode.NOT_FOUND,
-        },
-      });
+      throw gqlError("Review not found", ErrorCode.NOT_FOUND);
     },
   },
 };

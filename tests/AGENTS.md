@@ -16,6 +16,7 @@ Jest smoke suite that boots the real Express and Apollo server over HTTP and tal
 | `helpers/testClient.ts` | GraphQL client over supertest plus register, login, admin, and error helpers |
 | `helpers/seed.ts` | Direct model seeds for users, products, orders, reviews, and wishlists |
 | `<domain>/*.smoke.test.ts` | One suite per domain: auth, user, product, review, wishlist, order, analytics |
+| `utilities/*.test.ts` | Pure unit tests for helpers (auth guards, error factory, form validation); no server boot |
 
 ## Conventions
 
@@ -24,6 +25,7 @@ Jest smoke suite that boots the real Express and Apollo server over HTTP and tal
 - Each Jest worker uses its own database named `ecommerce_test_<workerId>`, which keeps parallel files isolated.
 - Authenticate through the real `createUser`, `logInUser`, and `logInAdmin` mutations rather than minting tokens.
 - Use `expectNoErrors` and `getErrorCode` for responses so failures show the GraphQL error code.
+- Unit tests under `tests/utilities` import the module under test directly. They do not boot the server or touch MongoDB; keep that separation so they stay fast.
 
 ## Commands
 

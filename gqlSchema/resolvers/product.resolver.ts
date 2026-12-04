@@ -1,16 +1,26 @@
 import Product from "../../dataLayer/schema/Product";
 import uploadImage from "../../utilities/uploadImage";
-import { ErrorCode, InputProductImg, MyContext, UserRole } from "../../types";
+import {
+  CreateProductArgs,
+  EditProductArgs,
+  ErrorCode,
+  InputId,
+  MyContext,
+  NoArgs,
+  ProductImageUrl,
+  UploadedProductImage,
+} from "../../types";
 import deleteImages from "../../utilities/deleteImages";
-import { GraphQLError } from "graphql";
+import { requireAdmin } from "../../utilities/authGuards";
+import gqlError from "../../utilities/graphQLError";
 
 const productResolver = {
   Query: {
-    products: async (_parent: any, _args: any, _context: MyContext) => {
+    products: async (_parent: unknown, _args: NoArgs, _context: MyContext) => {
       const products = await Product.find();
       return products;
     },
-    product: async (parent: any, args: any, _context: MyContext) => {
+    product: async (_parent: unknown, args: InputId, _context: MyContext) => {
       const id = args.id;
       const findproduct = await Product.findById(id);
       return findproduct;
@@ -18,23 +28,8 @@ const productResolver = {
   },
 
   Mutation: {
-    createProduct: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verified", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    createProduct: async (_parent: unknown, args: CreateProductArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const {
         title,
@@ -53,16 +48,12 @@ const productResolver = {
 
       const productExists = await Product.findOne({ slug: slug.toLowerCase() });
       if (productExists) {
-        throw new GraphQLError("Product already exists", {
-          extensions: {
-            code: ErrorCode.ALREADY_EXISTS,
-          },
-        });
+        throw gqlError("Product already exists", ErrorCode.ALREADY_EXISTS);
       }
 
       const folder = `${process.env.NODE_ENV}/products/${category}/`;
 
-      const uploadPromises = imgs.map((item: InputProductImg) => uploadImage(item, slug, folder));
+      const uploadPromises = imgs.map((item) => uploadImage(item, slug, folder));
       const newImgs = await Promise.all(uploadPromises);
 
       const newProduct = new Product({
@@ -83,23 +74,8 @@ const productResolver = {
       return await newProduct.save();
     },
 
-    editProduct: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verified", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    editProduct: async (_parent: unknown, args: EditProductArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const {
         title,
@@ -120,28 +96,22 @@ const productResolver = {
 
       const productExists = await Product.findById(id);
       if (!productExists) {
-        throw new GraphQLError("Product not found", {
-          extensions: {
-            code: ErrorCode.NOT_FOUND,
-          },
-        });
+        throw gqlError("Product not found", ErrorCode.NOT_FOUND);
       }
 
-      let toUpdateImgs = [...oldImgs];
+      let toUpdateImgs: Array<ProductImageUrl | UploadedProductImage | undefined> = [...oldImgs];
 
       // Loop through old images and keep only the ones that are still in the product
       if (productExists.imgs.length > oldImgs.length) {
         const imgToDelete = productExists.imgs
-          .filter((img) => oldImgs.findIndex((oldImg: any) => oldImg.id === img.id) < 0)
+          .filter((img) => oldImgs.findIndex((oldImg) => oldImg.id === img.id) < 0)
           .map((img) => img.url);
         deleteImages(imgToDelete);
       }
 
       if (newImgs.length > 0) {
         const folder = `${process.env.NODE_ENV}/products/${category}/`;
-        const uploadPromises = newImgs.map((item: InputProductImg) =>
-          uploadImage(item, slug, folder),
-        );
+        const uploadPromises = newImgs.map((item) => uploadImage(item, slug, folder));
         const uploadedImgs = await Promise.all(uploadPromises);
         toUpdateImgs = [...toUpdateImgs, ...uploadedImgs];
       }
@@ -168,23 +138,8 @@ const productResolver = {
     },
 
     // Delete Product Mutation
-    deleteProduct: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verified", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    deleteProduct: async (_parent: unknown, args: InputId, context: MyContext) => {
+      requireAdmin(context);
 
       const { id } = args;
 

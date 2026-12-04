@@ -22,6 +22,15 @@ const ORDERS_QUERY = `
   }
 `;
 
+const LIMITED_ORDERS_QUERY = `
+  query LimitedOrders($limit: Int) {
+    orders(limit: $limit) {
+      id
+      orderNumber
+    }
+  }
+`;
+
 const USER_ORDERS_QUERY = `
   query UserOrders($id: ID) {
     userOrders(id: $id) {
@@ -161,5 +170,36 @@ describe("order smoke suite", () => {
     });
 
     expect(getErrorCode(response)).toBe("WRONG_USER_TYPE");
+  });
+
+  it("honours the limit argument and returns every order when it is omitted", async () => {
+    const admin = await logInAsAdmin();
+    const customer = await registerAndLogin({ email: "order.limit@example.com" });
+    const product = await seedProduct({ slug: "limited-order-product" });
+    await seedOrder({
+      userId: customer.userId,
+      productId: product.id,
+      orderNumber: "ORD-LIMIT-1",
+    });
+    await seedOrder({
+      userId: customer.userId,
+      productId: product.id,
+      orderNumber: "ORD-LIMIT-2",
+    });
+
+    const limitedResponse = await graphQL({
+      query: LIMITED_ORDERS_QUERY,
+      variables: { limit: 1 },
+      token: admin.accessToken,
+    });
+    expectNoErrors(limitedResponse);
+    expect(limitedResponse.body.data.orders.length).toBe(1);
+
+    const unlimitedResponse = await graphQL({
+      query: LIMITED_ORDERS_QUERY,
+      token: admin.accessToken,
+    });
+    expectNoErrors(unlimitedResponse);
+    expect(unlimitedResponse.body.data.orders.length).toBe(2);
   });
 });

@@ -1,49 +1,40 @@
 import "dotenv/config";
 import verifyUser from "../../utilities/verifyUser";
 import {
+  ChangePasswordArgs,
   CustomJwtPayload,
   ErrorCode,
-  FormError,
   GoogleUserInfo,
+  LogInGoogleUserArgs,
   LoginInput,
   MyContext,
+  NoArgs,
   UserRole,
   ValidateSchema,
 } from "../../types";
-import validateForm from "../../utilities/validateForm";
+import { validateOrThrow } from "../../utilities/validateForm";
 import User from "../../dataLayer/schema/User";
 import bcrypt from "bcrypt";
 import { OAuth2Client } from "google-auth-library";
-import { GraphQLError } from "graphql";
 import { createJwtTokens, resetCookies, setCookies } from "../../middleware/auth.middleware";
+import { requireAuth } from "../../utilities/authGuards";
+import gqlError from "../../utilities/graphQLError";
 const authResolver = {
   Mutation: {
-    logInAdmin: async (_: any, args: LoginInput, context: MyContext) => {
+    logInAdmin: async (_parent: unknown, args: LoginInput, context: MyContext) => {
       const { email, password } = args.input;
 
       if (email !== process.env.ADMIN_EMAIL! || password !== process.env.ADMIN_PASSWORD!) {
-        throw new GraphQLError("Invalid Credentials", {
-          extensions: {
-            code: ErrorCode.BAD_CREDENTIALS,
-          },
-        });
+        throw gqlError("Invalid Credentials", ErrorCode.BAD_CREDENTIALS);
       }
       const admin = await User.findOne({ email });
 
       if (!admin) {
-        throw new GraphQLError("Admin not created", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("Admin not created", ErrorCode.USER_NOT_FOUND);
       }
 
       if (admin.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
+        throw gqlError("User not authorized", ErrorCode.WRONG_USER_TYPE);
       }
 
       const payload: CustomJwtPayload = {
@@ -65,49 +56,29 @@ const authResolver = {
       };
     },
 
-    logInUser: async (_: any, args: LoginInput, context: MyContext) => {
+    logInUser: async (_parent: unknown, args: LoginInput, context: MyContext) => {
       const { email, password } = args.input;
 
-      const validateSchema: ValidateSchema<any>[] = [
+      const validateSchema: ValidateSchema[] = [
         { value: email, name: "email", type: "email" },
         { value: password, name: "password", type: "string" },
       ];
-      const errors: FormError = validateForm(validateSchema);
-      if (Object.keys(errors).length > 0) {
-        throw new GraphQLError("Login fields error", {
-          extensions: {
-            code: ErrorCode.VALIDATION_ERROR,
-            extra: errors,
-          },
-        });
-      }
+      validateOrThrow(validateSchema, "Login fields error");
 
       const user = await User.findOne({ email: email.toLowerCase() });
 
       if (!user) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
 
       if (user.role !== UserRole.CUSTOMER) {
-        throw new GraphQLError("Wrong User type", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
+        throw gqlError("Wrong User type", ErrorCode.WRONG_USER_TYPE);
       }
 
       const isMatched = await bcrypt.compare(password as string, user.password as string);
 
       if (!isMatched) {
-        throw new GraphQLError("Email or password wrong", {
-          extensions: {
-            code: ErrorCode.BAD_CREDENTIALS,
-          },
-        });
+        throw gqlError("Email or password wrong", ErrorCode.BAD_CREDENTIALS);
       }
 
       const payload: CustomJwtPayload = {
@@ -130,25 +101,16 @@ const authResolver = {
         user: user,
       };
     },
-    logInGoogleUser: async (parent: any, args: any, context: MyContext) => {
+    logInGoogleUser: async (_parent: unknown, args: LogInGoogleUserArgs, context: MyContext) => {
       const { credential } = args;
-      if (!credential)
-        throw new GraphQLError("Goggle Credential not provided", {
-          extensions: {
-            code: ErrorCode.GOOGLE_ERROR,
-          },
-        });
+      if (!credential) throw gqlError("Goggle Credential not provided", ErrorCode.GOOGLE_ERROR);
 
       const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
       const tokenInfo = await client.getTokenInfo(credential);
 
       if (tokenInfo.aud !== process.env.GOOGLE_CLIENT_ID) {
-        throw new GraphQLError("Goggle verification failed", {
-          extensions: {
-            code: ErrorCode.GOOGLE_ERROR,
-          },
-        });
+        throw gqlError("Goggle verification failed", ErrorCode.GOOGLE_ERROR);
       }
       const { email } = tokenInfo;
       let user = await User.findOne({ email });
@@ -194,19 +156,12 @@ const authResolver = {
         user: jwtPayload,
       };
     },
-    changePassWord: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verified", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
+    changePassWord: async (_parent: unknown, args: ChangePasswordArgs, context: MyContext) => {
+      requireAuth(context);
 
       const { id, currentPassword, newPassword } = args.input;
 
-      const validateSchema: ValidateSchema<any>[] = [
+      const validateSchema: ValidateSchema[] = [
         {
           value: newPassword,
           name: "newPassword",
@@ -214,34 +169,18 @@ const authResolver = {
           type: "password",
         },
       ];
-      const errors: FormError = validateForm(validateSchema);
-      if (Object.keys(errors).length > 0) {
-        throw new GraphQLError("Validation error", {
-          extensions: {
-            code: ErrorCode.VALIDATION_ERROR,
-            extras: errors,
-          },
-        });
-      }
+      validateOrThrow(validateSchema, "Validation error");
 
       const user = await User.findById(id);
 
       if (!user) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
 
       const isMatched = await bcrypt.compare(currentPassword, user.password as string);
 
       if (!isMatched) {
-        throw new GraphQLError("Bad Credentials", {
-          extensions: {
-            code: ErrorCode.BAD_CREDENTIALS,
-          },
-        });
+        throw gqlError("Bad Credentials", ErrorCode.BAD_CREDENTIALS);
       }
 
       const salt = bcrypt.genSaltSync(8);
@@ -253,7 +192,7 @@ const authResolver = {
 
       return true;
     },
-    logOutUser: async (_: any, args: any, context: MyContext) => {
+    logOutUser: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
       const { res, auth } = context;
       const user = await User.findById(auth?.id);
       if (user) {
@@ -266,25 +205,17 @@ const authResolver = {
       };
     },
 
-    refreshToken: async (_: any, args: any, context: MyContext) => {
+    refreshToken: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
       const { req, res } = context;
       const refresh_token = req.cookies.refresh_token;
       if (!refresh_token) {
-        throw new GraphQLError("Refresh token missing", {
-          extensions: {
-            code: ErrorCode.JWT_TOKEN_MISSING,
-          },
-        });
+        throw gqlError("Refresh token missing", ErrorCode.JWT_TOKEN_MISSING);
       }
       const auth = verifyUser(refresh_token, process.env.JWT_REFRESH_TOKEN_SECRET!);
       const user = await User.findById(auth.id);
       if (!user || user.refreshToken !== refresh_token) {
         resetCookies(res);
-        throw new GraphQLError("Token Revoked", {
-          extensions: {
-            code: ErrorCode.TOKEN_REVOKED,
-          },
-        });
+        throw gqlError("Token Revoked", ErrorCode.TOKEN_REVOKED);
       }
 
       const payload: CustomJwtPayload = {
@@ -303,14 +234,8 @@ const authResolver = {
     },
   },
   Query: {
-    getAuthStatus: async (_: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth)
-        throw new GraphQLError("User not authenticated", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
+    getAuthStatus: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      const auth = requireAuth(context);
       return {
         isLoggedIn: true,
         user: auth,

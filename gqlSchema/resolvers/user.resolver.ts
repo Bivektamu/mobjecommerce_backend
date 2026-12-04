@@ -2,152 +2,89 @@ import User from "../../dataLayer/schema/User";
 import {
   Address,
   AddressInput,
+  CreateUserArgs,
   ErrorCode,
-  FormError,
   InputId,
   MyContext,
+  NoArgs,
+  UpdateAccountArgs,
   UserRole,
   ValidateSchema,
 } from "../../types";
-import validateForm from "../../utilities/validateForm";
+import { validateOrThrow } from "../../utilities/validateForm";
 import bcrypt from "bcrypt";
-import { GraphQLError } from "graphql";
+import { requireAdmin, requireAuth, requireCustomer } from "../../utilities/authGuards";
+import gqlError from "../../utilities/graphQLError";
 
 const userRresolver = {
   Query: {
-    users: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verfied", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
+    users: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      requireAdmin(context);
 
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
       const users = await User.find();
       return users;
     },
-    user: async (parent: any, args: InputId, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verfied", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
+    user: async (_parent: unknown, args: InputId, context: MyContext) => {
+      requireAuth(context);
+
       const id = args.id;
 
       const findUser = await User.findById(id);
       if (!findUser) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
       return findUser;
     },
 
-    userAddresses: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verfied", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-      const id = auth.id;
+    userAddresses: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      const auth = requireAuth(context);
 
-      const user = await User.findById(id);
+      const user = await User.findById(auth.id);
       if (!user) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
       return user.address;
     },
-    userAddress: async (parent: any, args: InputId, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verfied", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
+    userAddress: async (_parent: unknown, args: InputId, context: MyContext) => {
+      const auth = requireAuth(context);
+
       const user = await User.findById(auth.id);
       if (!user) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
 
       const address = user.address.filter((item) => item.id === args.id);
 
       if (address.length < 1) {
-        throw new GraphQLError("Address not found", {
-          extensions: {
-            code: ErrorCode.NOT_FOUND,
-          },
-        });
+        throw gqlError("Address not found", ErrorCode.NOT_FOUND);
       }
       return address[0];
     },
-    userEmail: async (parent: any, args: any) => {
+    userEmail: async (_parent: unknown, args: InputId) => {
       const id = args.id;
       const user = await User.findById(id);
       if (!user) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
       return user.email;
     },
   },
 
   Mutation: {
-    createUser: async (parent: any, args: any) => {
+    createUser: async (_parent: unknown, args: CreateUserArgs) => {
       const { email, password, firstName, lastName } = args.input;
 
-      const validateSchema: ValidateSchema<any>[] = [
+      const validateSchema: ValidateSchema[] = [
         { value: firstName, name: "firstName", type: "string" },
         { value: lastName, name: "lastName", type: "string" },
         { value: email, name: "email", type: "email" },
         { value: password, name: "password", type: "password" },
       ];
-      const errors: FormError = validateForm(validateSchema);
-      if (Object.keys(errors).length > 0) {
-        throw new GraphQLError("Login fields error", {
-          extensions: {
-            code: ErrorCode.VALIDATION_ERROR,
-            extra: errors,
-          },
-        });
-      }
+      validateOrThrow(validateSchema, "Login fields error");
 
       const userExists = await User.findOne({ email: email.toLowerCase() });
       if (userExists) {
-        throw new GraphQLError("User already exists", {
-          extensions: {
-            code: ErrorCode.ALREADY_EXISTS,
-          },
-        });
+        throw gqlError("User already exists", ErrorCode.ALREADY_EXISTS);
       }
 
       const user = new User({
@@ -165,15 +102,9 @@ const userRresolver = {
       return await user.save();
     },
 
-    deleteUser: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verfied", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
+    deleteUser: async (_parent: unknown, args: InputId, context: MyContext) => {
+      requireAuth(context);
+
       const { id } = args;
 
       const deletedUser = await User.findByIdAndDelete(id);
@@ -182,43 +113,20 @@ const userRresolver = {
           success: true,
         };
       }
-      throw new GraphQLError("User not found", {
-        extensions: {
-          code: ErrorCode.USER_NOT_FOUND,
-        },
-      });
+      throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
     },
-    updateAddressById: async (parent: any, args: AddressInput, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verfied", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.CUSTOMER) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    updateAddressById: async (_parent: unknown, args: AddressInput, context: MyContext) => {
+      const auth = requireCustomer(context);
 
       const user = await User.findById(auth.id);
       if (!user) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
 
       const { label, street, city, state, postcode, country, building, setAsDefault, id } =
         args.input;
 
-      const validateSchema: ValidateSchema<any>[] = [
+      const validateSchema: ValidateSchema[] = [
         { value: label, name: "label", type: "string" },
         { value: street, name: "street", type: "string" },
         { value: city, name: "city", type: "string" },
@@ -227,16 +135,7 @@ const userRresolver = {
         { value: country, name: "country", type: "string" },
       ];
 
-      const errors: FormError = validateForm(validateSchema);
-
-      if (Object.keys(errors).length > 0) {
-        throw new GraphQLError("Form Validation error", {
-          extensions: {
-            code: ErrorCode.VALIDATION_ERROR,
-            extra: errors,
-          },
-        });
-      }
+      validateOrThrow(validateSchema, "Form Validation error");
 
       const address: Address = {
         label,
@@ -278,80 +177,38 @@ const userRresolver = {
       return true;
     },
 
-    deleteAddress: async (parent: any, args: InputId, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verfied", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
+    deleteAddress: async (_parent: unknown, args: InputId, context: MyContext) => {
+      const auth = requireAuth(context);
 
       const user = await User.findById(auth.id);
       if (!user) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
 
       if (!args.id) {
-        throw new GraphQLError("Address Id not provided", {
-          extensions: {
-            code: ErrorCode.INPUT_ERROR,
-          },
-        });
+        throw gqlError("Address Id not provided", ErrorCode.INPUT_ERROR);
       }
 
       await User.findByIdAndUpdate(user.id, { $pull: { address: { _id: args.id } } });
       return true;
     },
 
-    updateAccount: async (parent: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not verfied", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    updateAccount: async (_parent: unknown, args: UpdateAccountArgs, context: MyContext) => {
+      const auth = requireAdmin(context);
 
       const { firstName, lastName, email } = args.input;
 
-      const validateSchema: ValidateSchema<any>[] = [
+      const validateSchema: ValidateSchema[] = [
         { value: firstName, name: "firstName", type: "string" },
         { value: lastName, name: "lastName", type: "string" },
         { value: email, name: "email", type: "email" },
       ];
 
-      const errors: FormError = validateForm(validateSchema);
+      validateOrThrow(validateSchema, "Login fields error");
 
-      if (Object.keys(errors).length > 0) {
-        throw new GraphQLError("Login fields error", {
-          extensions: {
-            code: ErrorCode.VALIDATION_ERROR,
-            extra: errors,
-          },
-        });
-      }
       const finduser = await User.findById(auth.id);
       if (!finduser) {
-        throw new GraphQLError("User not found", {
-          extensions: {
-            code: ErrorCode.USER_NOT_FOUND,
-          },
-        });
+        throw gqlError("User not found", ErrorCode.USER_NOT_FOUND);
       }
 
       const updatedUser = await User.findByIdAndUpdate(

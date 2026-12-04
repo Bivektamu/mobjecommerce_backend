@@ -10,8 +10,8 @@ Build approach: Tracer Bullet. Each refactor slice lands end to end, verified gr
 | 2 | Test harness and smoke suite | Foundation | full | yes | done |
 | 3 | Type system overhaul | Slice 1 | medium | no | done |
 | 4 | Dead code removal | Slice 1 | lean | no | done |
-| 5 | Resolver argument typing | Slice 2 | medium | no | planned |
-| 6 | Shared auth and error helpers | Slice 2 | lean | no | planned |
+| 5 | Resolver argument typing | Slice 2 | medium | no | done |
+| 6 | Shared auth and error helpers | Slice 2 | lean | no | done |
 | 7 | Service and repository layer | Slice 3 | full | yes | planned |
 | 8 | Build, deploy, and env validation | Slice 3 | medium | yes | planned |
 | 9 | Security hardening | Slice 4 | full | yes | planned |
@@ -70,21 +70,25 @@ Code in package.json, eslint.config.mjs, and the resolvers and utilities that lo
 
 ## Slice 2
 
-### 5. Resolver argument typing · medium
+### 5. Resolver argument typing · medium · done
 
 Intent: remove the 62 any usages so errors surface at compile time.
 
 Done when: every resolver has typed parent and args and no any remains.
 
-- [ ] /develop resolver typing
+- [x] /develop resolver typing
 
-### 6. Shared auth and error helpers · lean
+Code in gqlSchema/resolvers/, types.ts, and utilities/validateForm.ts. Tests in tests/utilities/validateForm.test.ts, tests/order/order.smoke.test.ts, and tests/utilities/authGuards.test.ts.
+
+### 6. Shared auth and error helpers · lean · done
 
 Intent: stop repeating auth checks and error wrapping.
 
 Done when: requireAuth and requireAdmin helpers replace the inline checks, and GraphQLError is thrown consistently.
 
-- [ ] /develop auth helpers
+- [x] /develop auth helpers
+
+Code in utilities/authGuards.ts, utilities/graphQLError.ts, utilities/validateForm.ts, and gqlSchema/resolvers/. Tests in tests/utilities/authGuards.test.ts, tests/utilities/graphQLError.test.ts, and tests/utilities/validateForm.test.ts.
 
 ## Slice 3
 

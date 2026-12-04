@@ -1,39 +1,23 @@
 import Order from "../../dataLayer/schema/Order";
 import {
   CompletedOrder,
-  ErrorCode,
   MyContext,
+  NoArgs,
   OrderItemPopulated,
   OrderItemsCategoryCounter,
   OrderStatus,
   UnknownShape,
-  UserRole,
 } from "../../types";
 
 import getDates from "../../utilities/getDates";
 import Product from "../../dataLayer/schema/Product";
-import { GraphQLError } from "graphql";
 import User from "../../dataLayer/schema/User";
+import { requireAdmin } from "../../utilities/authGuards";
 
 const analyticsResolver = {
   Query: {
-    salesAnalytics: async (_: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not authenticated", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    salesAnalytics: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const { currentStartDate, currentEndDate, pastStartDate, pastEndDate } = getDates();
 
@@ -76,23 +60,8 @@ const analyticsResolver = {
         changeInSales,
       };
     },
-    orderAnalytics: async (_: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not authenticated", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    orderAnalytics: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const { currentStartDate, currentEndDate, pastStartDate, pastEndDate } = getDates();
 
@@ -137,23 +106,8 @@ const analyticsResolver = {
       };
     },
 
-    userAnalytics: async (_: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not authenticated", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    userAnalytics: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const { currentStartDate, currentEndDate, pastStartDate, pastEndDate } = getDates();
 
@@ -197,23 +151,8 @@ const analyticsResolver = {
       };
     },
 
-    salesOverTime: async (_: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not authenticated", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    salesOverTime: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const { currentStartDate, currentEndDate } = getDates();
 
@@ -248,23 +187,8 @@ const analyticsResolver = {
       return [];
     },
 
-    lowStockProducts: async (_: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not authenticated", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    lowStockProducts: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const lowWtockProducts = await Product.find({
         quantity: {
@@ -284,23 +208,8 @@ const analyticsResolver = {
       return [];
     },
 
-    ordersByCategory: async (_: any, args: any, context: MyContext) => {
-      const { auth } = context;
-      if (!auth) {
-        throw new GraphQLError("User not authenticated", {
-          extensions: {
-            code: ErrorCode.NOT_AUTHENTICATED,
-          },
-        });
-      }
-
-      if (auth.role !== UserRole.ADMIN) {
-        throw new GraphQLError("User not authorized", {
-          extensions: {
-            code: ErrorCode.WRONG_USER_TYPE,
-          },
-        });
-      }
+    ordersByCategory: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
+      requireAdmin(context);
 
       const { currentStartDate, currentEndDate } = getDates();
 
