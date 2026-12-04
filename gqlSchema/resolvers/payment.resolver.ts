@@ -68,7 +68,7 @@ const paymentResolvers = {
 
         subTotal += item.quantity * product.price;
         return {
-          productId: product._id,
+          productId: product._id.toString(),
           color: item.color,
           quantity: item.quantity,
           size: item.size,

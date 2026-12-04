@@ -44,7 +44,7 @@ const RefundSchema = new Schema(
       type: Number,
       required: true,
     },
-    createdAd: {
+    createdAt: {
       type: Date,
       default: Date.now,
     },

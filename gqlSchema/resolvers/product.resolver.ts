@@ -4,7 +4,7 @@ import path from "path";
 import Product from "../../dataLayer/schema/Product";
 import verifyUser from "../../utilities/verifyUser";
 import uploadImage from "../../utilities/uploadImage";
-import { ErrorCode, inputProductImg, MyContext, ProductImage, UserRole } from "../../types";
+import { ErrorCode, InputProductImg, MyContext, ProductImage, UserRole } from "../../types";
 import deleteImages from "../../utilities/deleteImages";
 import { GraphQLError } from "graphql";
 
@@ -66,7 +66,7 @@ const productResolver = {
 
       const folder = `${process.env.NODE_ENV}/products/${category}/`;
 
-      const uploadPromises = imgs.map((item: inputProductImg) => uploadImage(item, slug, folder));
+      const uploadPromises = imgs.map((item: InputProductImg) => uploadImage(item, slug, folder));
       const newImgs = await Promise.all(uploadPromises);
 
       const newProduct = new Product({
@@ -143,7 +143,7 @@ const productResolver = {
 
       if (newImgs.length > 0) {
         const folder = `${process.env.NODE_ENV}/products/${category}/`;
-        const uploadPromises = newImgs.map((item: inputProductImg) =>
+        const uploadPromises = newImgs.map((item: InputProductImg) =>
           uploadImage(item, slug, folder),
         );
         const uploadedImgs = await Promise.all(uploadPromises);

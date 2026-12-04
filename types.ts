@@ -1,6 +1,6 @@
 import { JwtPayload } from "jsonwebtoken";
-import mongoose, { Document, ObjectId } from "mongoose";
 import { Request, Response } from "express";
+import type { FileUpload } from "graphql-upload-ts";
 
 export type Address = {
   label: string;
@@ -12,6 +12,7 @@ export type Address = {
   country: string;
   setAsDefault: boolean;
 };
+
 export interface AddressInput {
   input: Address & { id?: string };
 }
@@ -45,11 +46,9 @@ export interface InputId {
 export interface CustomJwtPayload extends JwtPayload {
   role: UserRole;
   id: string;
-  iat?: number;
-  exp?: number;
 }
 
-export interface verifiedUser {
+export interface VerifiedUser {
   role: UserRole;
   id: string;
 }
@@ -57,15 +56,16 @@ export interface verifiedUser {
 export interface MyContext {
   req: Request;
   res: Response;
-  auth: verifiedUser | null;
+  auth: VerifiedUser | null;
 }
 
-export interface inputProductImg {
-  img: any;
+export interface InputProductImg {
+  img: Promise<FileUpload>;
+  _id: string;
 }
 
 export interface ProductImage {
-  _id: ObjectId;
+  _id: string;
   url: string;
 }
 
@@ -83,9 +83,9 @@ export interface ValidateSchema<T> {
 
 export interface ReviewType {
   id: string;
-  customerId: mongoose.Types.ObjectId;
-  productId: mongoose.Types.ObjectId;
-  stars: number;
+  userId: string;
+  productId: string;
+  rating: number;
   review: string;
 }
 
@@ -125,27 +125,28 @@ export enum OrderStatus {
 export interface OrderItemPopulated {
   productId: ProductRef;
 }
+
 export interface ProductRef {
-  _id: ObjectId;
+  _id: string;
   category: string;
 }
 
-export interface unknownShape {
+export interface UnknownShape {
   [key: string]: number;
 }
 
 export interface CompletedOrder {
-  _id: ObjectId;
+  _id: string;
   items: OrderItemPopulated[];
 }
 
-export type OrderItemsCategoryCounter = {
+export interface OrderItemsCategoryCounter {
   category: string;
   count: number;
-};
+}
 
 export interface OrderItem {
-  productId: mongoose.Types.ObjectId;
+  productId: string;
   color: Color;
   quantity: number;
   size: Size;
@@ -155,7 +156,7 @@ export interface OrderItem {
 export interface RefundSchema {
   refundId: string;
   amount: number;
-  createdAd: Date;
+  createdAt: Date;
 }
 
 export interface CreateOrder {
@@ -179,8 +180,8 @@ export interface Order {
   total: number;
   stripePaymentIntentId?: string;
   stripePaymentId?: string;
-  items: [OrderItem];
-  refunds?: [RefundSchema];
+  items: OrderItem[];
+  refunds?: RefundSchema[];
   customer?: Pick<User, "firstName" | "lastName" | "email">;
   shippingAddress: Address;
   billingAddress?: string;
@@ -195,6 +196,7 @@ export enum Color {
   WHITE = "WHITE",
   AMBER = "AMBER",
 }
+
 export enum Size {
   S = "S",
   M = "M",

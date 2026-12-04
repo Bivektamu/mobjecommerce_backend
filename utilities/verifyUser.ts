@@ -1,5 +1,5 @@
 import { GraphQLError } from "graphql";
-import { CustomJwtPayload, ErrorCode, User, UserRole, verifiedUser } from "../types";
+import { CustomJwtPayload, ErrorCode, VerifiedUser } from "../types";
 import { JsonWebTokenError, TokenExpiredError, verify } from "jsonwebtoken";
 
 const verifyUser = (token: string, secret: string | null) => {
@@ -13,7 +13,7 @@ const verifyUser = (token: string, secret: string | null) => {
   try {
     const verifiedUser: CustomJwtPayload = verify(token, secret) as CustomJwtPayload;
 
-    const user: verifiedUser = {
+    const user: VerifiedUser = {
       role: verifiedUser.role,
       id: verifiedUser.id,
     };
