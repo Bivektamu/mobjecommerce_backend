@@ -21,6 +21,7 @@ Defines the entire GraphQL API. Each domain (auth, user, product, order, review,
 - Context is `MyContext` from `types.ts`: `{ req, res, auth }`. Read the user from `context.auth`, never from headers directly.
 - Type definition files default-export a `gql` tagged template string.
 - To add a new domain, create a `<name>.typeDef.ts` and `<name>.resolver.ts`, then register both in the matching `index.*.ts` file.
+- A resolver keeps the auth gate, then calls a service from `services/` and returns its result. A resolver does not query a Mongoose model. Type only model imports are allowed; queries are not.
 - Errors are built with `gqlError(message, ErrorCode.X, fieldErrors?)` from `utilities/graphQLError.ts`, which always sets `extensions.code` and puts field errors under `extensions.extra`.
 - Authorization goes through `utilities/authGuards.ts`: `requireAuth` throws `NOT_AUTHENTICATED`, while `requireAdmin` and `requireCustomer` throw `WRONG_USER_TYPE` for the other role. Do not repeat inline checks.
 - Form validation runs through `validateOrThrow(validateSchema, message)` from `utilities/validateForm.ts`, which throws `VALIDATION_ERROR` with the field errors under `extra`.

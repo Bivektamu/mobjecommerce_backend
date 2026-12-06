@@ -2,7 +2,7 @@
 
 ## Overview
 
-Holds the MongoDB connection and the Mongoose schemas (models). Each entity has one schema file, and resolvers import the models directly. There is no repository or service layer.
+Holds the MongoDB connection and the Mongoose schemas (models). Each entity has one schema file. Services in `services/` import the models; resolvers call services and never query models directly. There is no separate repository layer.
 
 ## Key files
 

@@ -17,6 +17,11 @@ export interface AddressInput {
   input: Address & { id?: string };
 }
 
+/** Domain input for the user address service, without the GraphQL `input` envelope. */
+export interface UpdateAddressData extends Address {
+  id?: string;
+}
+
 export enum UserRole {
   ADMIN = "admin",
   CUSTOMER = "customer",
@@ -46,6 +51,11 @@ export interface InputId {
 export interface CustomJwtPayload extends JwtPayload {
   role: UserRole;
   id: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
 }
 
 export interface VerifiedUser {
@@ -145,6 +155,26 @@ export interface OrderItemsCategoryCounter {
   count: number;
 }
 
+export interface SalesAnalyticsResult {
+  sales: number;
+  changeInSales: number;
+}
+
+export interface OrderAnalyticsResult {
+  orders: number;
+  changeInOrders: number;
+}
+
+export interface UserAnalyticsResult {
+  users: number;
+  changeInUsers: number;
+}
+
+export interface SalesOverTimePoint {
+  date: Date;
+  sales: number;
+}
+
 export interface OrderItem {
   productId: string;
   color: Color;
@@ -173,6 +203,23 @@ export interface CreateOrder {
     billingAddress: Omit<Address, "label" | "setAsDefault">;
     email?: string;
   };
+}
+
+/** Domain input for the order and payment services, without the GraphQL `input` envelope. */
+export interface CreateOrderData {
+  items: OrderItemInput[];
+  shippingAddress: Address;
+  billingAddress: Omit<Address, "label" | "setAsDefault">;
+  email?: string;
+  userId?: string;
+}
+
+/** Priced cart returned by the order service, before any order document exists. */
+export interface PricedCart {
+  subTotal: number;
+  tax: number;
+  total: number;
+  orderItems: OrderItem[];
 }
 
 export interface Order {
@@ -275,6 +322,39 @@ export interface EditProductArgs {
   input: EditProductInput;
 }
 
+/** Domain input for the product create service, without the GraphQL `input` envelope. */
+export interface CreateProductData {
+  title: string;
+  slug: string;
+  description: string;
+  colors: Color[];
+  sizes: Size[];
+  price: number;
+  quantity: number;
+  category: string;
+  sku: string;
+  stockStatus: boolean;
+  featured: boolean;
+  imgs: InputProductImg[];
+}
+
+/** Domain input for the product update service, without the `id` the resolver keeps. */
+export interface UpdateProductData {
+  title: string;
+  slug: string;
+  description: string;
+  colors: Color[];
+  sizes: Size[];
+  price: number;
+  quantity: number;
+  category: string;
+  sku: string;
+  stockStatus: boolean;
+  featured: boolean;
+  oldImgs: ProductImageUrl[];
+  newImgs: InputProductImg[];
+}
+
 export interface OrdersArgs {
   limit?: number;
 }
@@ -297,6 +377,11 @@ export interface UserOrdersArgs {
 }
 
 export interface WishListProductInput {
+  id: string;
+}
+
+/** Domain shape for a wishlist product, without the GraphQL input type. */
+export interface WishListProductData {
   id: string;
 }
 
@@ -324,6 +409,14 @@ export interface CreateReviewArgs {
   input: CreateReviewInput;
 }
 
+/** Domain input for the review service, without the GraphQL `input` envelope. */
+export interface CreateReviewData {
+  userId: string;
+  productId: string;
+  rating: number;
+  review: string;
+}
+
 export interface EditReviewInput {
   id: string;
   rating: number;
@@ -345,6 +438,14 @@ export interface CreateUserArgs {
   input: CreateUserInput;
 }
 
+/** Domain input for the user service, without the GraphQL `input` envelope. */
+export interface CreateUserData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+}
+
 export interface UpdateAccountInput {
   firstName: string;
   lastName: string;
@@ -353,6 +454,13 @@ export interface UpdateAccountInput {
 
 export interface UpdateAccountArgs {
   input: UpdateAccountInput;
+}
+
+/** Domain input for the user account update, without the GraphQL `input` envelope. */
+export interface UpdateAccountData {
+  firstName: string;
+  lastName: string;
+  email: string;
 }
 
 export interface LogInGoogleUserArgs {
