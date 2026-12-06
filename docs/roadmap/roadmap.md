@@ -12,7 +12,7 @@ Build approach: Tracer Bullet. Each refactor slice lands end to end, verified gr
 | 4 | Dead code removal | Slice 1 | lean | no | done |
 | 5 | Resolver argument typing | Slice 2 | medium | no | done |
 | 6 | Shared auth and error helpers | Slice 2 | lean | no | done |
-| 7 | Service and repository layer | Slice 3 | full | yes | planned |
+| 7 | Service and repository layer | Slice 3 | full | yes | done |
 | 8 | Build, deploy, and env validation | Slice 3 | medium | yes | planned |
 | 9 | Security hardening | Slice 4 | full | yes | planned |
 
@@ -92,13 +92,23 @@ Code in utilities/authGuards.ts, utilities/graphQLError.ts, utilities/validateFo
 
 ## Slice 3
 
-### 7. Service and repository layer · full · needs a decision
+### 7. Service and repository layer · full · done
 
 Intent: move data access out of resolvers into a dedicated layer.
 
 Done when: resolvers call services, services call models, and the smoke suite stays green.
 
-- [ ] /blueprint service layer
+- [x] Design it (ADR): [0002](../adr/0002-service-repository-layer.md)
+- [x] Build it: /develop service layer
+  - [x] Order slice: `services/order.service.ts`, resolver rewired, pricing and status direct tests (AC-1, AC-2, AC-3, AC-4, AC-7, AC-8)
+  - [x] Review and wishlist slices (AC-1, AC-2, AC-3, AC-4)
+  - [x] User and product slices, including the default address swap test and S3 backed product writes (AC-1, AC-2, AC-3, AC-4, AC-5, AC-7, AC-8)
+  - [x] Analytics slice with month over month direct tests (AC-1, AC-2, AC-3, AC-4, AC-7)
+  - [x] Payment and auth slices last, with the `createJwtTokens` move and the credential and token direct tests, then the close out checks (AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9)
+- [x] Verify it: /verify service layer
+- [x] Test it: /test service layer
+
+Code in `services/` (all eight domains), `gqlSchema/resolvers/` (all eight domains rewired), `utilities/jwt.ts`, `types.ts`, and tests under `tests/services/` (order, user, analytics, auth, review, wishlist, product, payment), `tests/utilities/jwt.test.ts`, and `tests/middleware/auth.middleware.test.ts`.
 
 ### 8. Build, deploy, and env validation · medium · needs a decision
 

@@ -16,7 +16,9 @@ Jest smoke suite that boots the real Express and Apollo server over HTTP and tal
 | `helpers/testClient.ts` | GraphQL client over supertest plus register, login, admin, and error helpers |
 | `helpers/seed.ts` | Direct model seeds for users, products, orders, reviews, and wishlists |
 | `<domain>/*.smoke.test.ts` | One suite per domain: auth, user, product, review, wishlist, order, analytics |
-| `utilities/*.test.ts` | Pure unit tests for helpers (auth guards, error factory, form validation); no server boot |
+| `services/*.service.test.ts` | Direct service tests: call the service against the in memory database, no server boot |
+| `middleware/*.test.ts` | Auth middleware unit tests: token reading and the cookie helpers |
+| `utilities/*.test.ts` | Pure unit tests for helpers (auth guards, error factory, form validation, JWT creation); no server boot |
 
 ## Conventions
 
@@ -26,6 +28,7 @@ Jest smoke suite that boots the real Express and Apollo server over HTTP and tal
 - Authenticate through the real `createUser`, `logInUser`, and `logInAdmin` mutations rather than minting tokens.
 - Use `expectNoErrors` and `getErrorCode` for responses so failures show the GraphQL error code.
 - Unit tests under `tests/utilities` import the module under test directly. They do not boot the server or touch MongoDB; keep that separation so they stay fast.
+- Direct service tests under `tests/services` call the service against the in memory database with no HTTP. Use them for rule heavy logic: pricing, the default address swap, analytics math, and the auth token path. Thin query services stay covered by the smoke suites.
 
 ## Commands
 
