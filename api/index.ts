@@ -4,7 +4,10 @@ import type { IncomingMessage, Server, ServerResponse } from "http";
 import type { Express } from "express";
 
 import connectDB from "../dataLayer";
+import { assertEnv } from "../utilities/env";
 import { createServer } from "./app";
+
+assertEnv();
 
 type RequestHandler = (req: IncomingMessage, res: ServerResponse) => void;
 

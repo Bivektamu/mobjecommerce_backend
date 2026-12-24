@@ -2,7 +2,11 @@
   "version": 2,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/graphql",
+      "destination": "/api"
+    },
+    {
+      "source": "/webhooks/stripe/(.*)",
       "destination": "/api"
     }
   ]
