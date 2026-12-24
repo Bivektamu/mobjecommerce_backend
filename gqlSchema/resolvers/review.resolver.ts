@@ -1,5 +1,10 @@
 import { CreateReviewArgs, EditReviewArgs, InputId, MyContext, NoArgs } from "../../types";
-import { requireAdmin, requireAuth, requireCustomer } from "../../utilities/authGuards";
+import {
+  isFullAdmin,
+  requireAdmin,
+  requireAuth,
+  requireCustomer,
+} from "../../utilities/authGuards";
 import {
   createReview,
   deleteReview,
@@ -21,22 +26,22 @@ const reviewResolver = {
   },
   Mutation: {
     createReview: async (_parent: unknown, args: CreateReviewArgs, context: MyContext) => {
-      requireCustomer(context);
+      const customer = requireCustomer(context);
 
-      const { rating, productId, userId, review } = args.input;
-      return createReview({ rating, productId, userId, review });
+      const { rating, productId, review } = args.input;
+      return createReview({ rating, productId, userId: customer.id, review });
     },
 
     editReview: async (_parent: unknown, args: EditReviewArgs, context: MyContext) => {
-      requireCustomer(context);
+      const customer = requireCustomer(context);
 
       const { rating, review, id } = args.input;
-      return updateReview(id, rating, review);
+      return updateReview(id, rating, review, customer.id);
     },
 
     deleteReview: async (_parent: unknown, args: InputId, context: MyContext) => {
-      requireAuth(context);
-      return deleteReview(args.id as string);
+      const auth = requireAuth(context);
+      return deleteReview(args.id as string, auth.id, isFullAdmin(auth));
     },
   },
 };

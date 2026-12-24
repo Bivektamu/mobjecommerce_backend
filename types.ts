@@ -120,6 +120,7 @@ export enum ErrorCode {
   GOOGLE_ERROR = "GOOGLE_ERROR",
   TOKEN_REVOKED = "TOKEN_REVOKED",
   TOO_MANY_REQUESTS = "TOO_MANY_REQUESTS",
+  FORBIDDEN = "FORBIDDEN",
 }
 
 export enum OrderStatus {

@@ -1,20 +1,20 @@
 import { AddToWishListArgs, MyContext, WishListByUserIdArgs } from "../../types";
-import { requireCustomer } from "../../utilities/authGuards";
+import { requireCustomer, resolveCustomerId } from "../../utilities/authGuards";
 import { getWishListByUserId, upsertWishList } from "../../services/wishlist.service";
 
 const wishListResolver = {
   Query: {
     wishListByUserId: async (_parent: unknown, args: WishListByUserIdArgs, context: MyContext) => {
-      requireCustomer(context);
-      return getWishListByUserId(args.userId);
+      const targetId = resolveCustomerId(context, args.userId);
+      return getWishListByUserId(targetId);
     },
   },
   Mutation: {
     addToWishList: async (_parent: unknown, args: AddToWishListArgs, context: MyContext) => {
-      requireCustomer(context);
+      const customer = requireCustomer(context);
 
-      const { userId, products } = args.input;
-      return upsertWishList(userId, products);
+      const { products } = args.input;
+      return upsertWishList(customer.id, products);
     },
   },
 };

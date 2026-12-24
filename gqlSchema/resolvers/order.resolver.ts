@@ -5,7 +5,12 @@ import {
   UpdateOrderStatusArgs,
   UserOrdersArgs,
 } from "../../types";
-import { requireAdmin, requireAuth } from "../../utilities/authGuards";
+import {
+  requireAdmin,
+  requireAuth,
+  requireOwnerOrReadAll,
+  resolveReadUserId,
+} from "../../utilities/authGuards";
 import {
   getOrderByNumber,
   getOrders,
@@ -21,13 +26,15 @@ const orderResolver = {
     },
 
     userOrders: async (_parent: unknown, args: UserOrdersArgs, context: MyContext) => {
-      requireAuth(context);
-      return getUserOrders(args.id as string);
+      const targetId = resolveReadUserId(context, args.id);
+      return getUserOrders(targetId);
     },
 
     orderByNumber: async (_parent: unknown, args: OrderByNumberArgs, context: MyContext) => {
       requireAuth(context);
-      return getOrderByNumber(args.orderNumber);
+      const order = await getOrderByNumber(args.orderNumber);
+      requireOwnerOrReadAll(context, order.userId?.toString());
+      return order;
     },
   },
   Mutation: {

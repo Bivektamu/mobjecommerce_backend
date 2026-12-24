@@ -158,7 +158,7 @@ describe("review service", () => {
       review: "Great product.",
     });
 
-    const returned = await updateReview(review.id, 2, "Not for me.");
+    const returned = await updateReview(review.id, 2, "Not for me.", author.id);
 
     expect(returned?.rating).toBe(5);
     expect(returned?.review).toBe("Great product.");
@@ -168,8 +168,29 @@ describe("review service", () => {
     expect(persisted?.review).toBe("Not for me.");
   });
 
-  it("returns null when updating a review that does not exist", async () => {
-    await expect(updateReview("000000000000000000000000", 2, "Not for me.")).resolves.toBeNull();
+  it("throws NOT_FOUND when updating a review that does not exist", async () => {
+    await expectErrorCode(
+      updateReview("000000000000000000000000", 2, "Not for me.", "owner-id"),
+      ErrorCode.NOT_FOUND,
+    );
+  });
+
+  it("rejects updating another user's review with FORBIDDEN and leaves it unchanged", async () => {
+    const author = await seedUser({ email: "review.owner.edit@example.com" });
+    const other = await seedUser({ email: "review.other.edit@example.com" });
+    const product = await seedProduct({ slug: "owned-edit-product" });
+    const review = await seedReview({
+      userId: author.id,
+      productId: product.id,
+      rating: 5,
+      review: "Owner's text.",
+    });
+
+    await expectErrorCode(updateReview(review.id, 1, "Hijacked.", other.id), ErrorCode.FORBIDDEN);
+
+    const persisted = await Review.findById(review.id);
+    expect(persisted?.rating).toBe(5);
+    expect(persisted?.review).toBe("Owner's text.");
   });
 
   it("rejects an invalid edit with the edit validation message", async () => {
@@ -179,7 +200,7 @@ describe("review service", () => {
 
     let caught: unknown;
     try {
-      await updateReview(review.id, 0, "Edited text.");
+      await updateReview(review.id, 0, "Edited text.", author.id);
     } catch (error) {
       caught = error;
     }
@@ -192,16 +213,38 @@ describe("review service", () => {
     expect(gqlError.extensions?.code).toBe(ErrorCode.VALIDATION_ERROR);
   });
 
-  it("deletes a review and reports success", async () => {
+  it("deletes a review owned by the requester and reports success", async () => {
     const author = await seedUser({ email: "review.delete@example.com" });
     const product = await seedProduct({ slug: "delete-review-product" });
     const review = await seedReview({ userId: author.id, productId: product.id });
 
-    await expect(deleteReview(review.id)).resolves.toEqual({ success: true });
+    await expect(deleteReview(review.id, author.id, false)).resolves.toEqual({ success: true });
     expect(await Review.countDocuments()).toBe(0);
   });
 
+  it("lets a full admin delete any review", async () => {
+    const author = await seedUser({ email: "review.admin.delete@example.com" });
+    const product = await seedProduct({ slug: "admin-delete-review-product" });
+    const review = await seedReview({ userId: author.id, productId: product.id });
+
+    await expect(deleteReview(review.id, "admin-id", true)).resolves.toEqual({ success: true });
+    expect(await Review.countDocuments()).toBe(0);
+  });
+
+  it("rejects deleting another user's review with FORBIDDEN and leaves it", async () => {
+    const author = await seedUser({ email: "review.owner.delete@example.com" });
+    const other = await seedUser({ email: "review.other.delete@example.com" });
+    const product = await seedProduct({ slug: "owned-delete-product" });
+    const review = await seedReview({ userId: author.id, productId: product.id });
+
+    await expectErrorCode(deleteReview(review.id, other.id, false), ErrorCode.FORBIDDEN);
+    expect(await Review.countDocuments()).toBe(1);
+  });
+
   it("throws NOT_FOUND when deleting a review that does not exist", async () => {
-    await expectErrorCode(deleteReview("000000000000000000000000"), ErrorCode.NOT_FOUND);
+    await expectErrorCode(
+      deleteReview("000000000000000000000000", "requester-id", false),
+      ErrorCode.NOT_FOUND,
+    );
   });
 });

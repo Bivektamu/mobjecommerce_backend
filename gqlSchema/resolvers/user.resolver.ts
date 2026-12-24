@@ -6,7 +6,13 @@ import {
   NoArgs,
   UpdateAccountArgs,
 } from "../../types";
-import { requireAdmin, requireAuth, requireCustomer } from "../../utilities/authGuards";
+import {
+  requireAdmin,
+  requireAuth,
+  requireCustomer,
+  resolveAccountUserId,
+  resolveReadUserId,
+} from "../../utilities/authGuards";
 import {
   createUser,
   deleteAddress,
@@ -27,8 +33,8 @@ const userResolver = {
       return getUsers();
     },
     user: async (_parent: unknown, args: InputId, context: MyContext) => {
-      requireAuth(context);
-      return getUserById(args.id);
+      const targetId = resolveReadUserId(context, args.id);
+      return getUserById(targetId);
     },
 
     userAddresses: async (_parent: unknown, _args: NoArgs, context: MyContext) => {
@@ -39,8 +45,9 @@ const userResolver = {
       const auth = requireAuth(context);
       return getUserAddress(auth.id, args.id);
     },
-    userEmail: async (_parent: unknown, args: InputId) => {
-      return getUserEmail(args.id);
+    userEmail: async (_parent: unknown, args: InputId, context: MyContext) => {
+      const targetId = resolveReadUserId(context, args.id);
+      return getUserEmail(targetId);
     },
   },
 
@@ -52,8 +59,8 @@ const userResolver = {
     },
 
     deleteUser: async (_parent: unknown, args: InputId, context: MyContext) => {
-      requireAuth(context);
-      return deleteUser(args.id);
+      const targetId = resolveAccountUserId(context, args.id);
+      return deleteUser(targetId);
     },
     updateAddressById: async (_parent: unknown, args: AddressInput, context: MyContext) => {
       const auth = requireCustomer(context);

@@ -6,7 +6,7 @@ import {
   MyContext,
   NoArgs,
 } from "../../types";
-import { requireAuth } from "../../utilities/authGuards";
+import { requireAccountActor, requireAuth } from "../../utilities/authGuards";
 import { resetCookies, setCookies } from "../../middleware/auth.middleware";
 import {
   changePassword,
@@ -53,10 +53,10 @@ const authResolver = {
     },
 
     changePassWord: async (_parent: unknown, args: ChangePasswordArgs, context: MyContext) => {
-      requireAuth(context);
+      const auth = requireAccountActor(context);
 
-      const { id, currentPassword, newPassword } = args.input;
-      return changePassword(id, currentPassword, newPassword);
+      const { currentPassword, newPassword } = args.input;
+      return changePassword(auth.id, currentPassword, newPassword);
     },
 
     logOutUser: async (_parent: unknown, _args: NoArgs, context: MyContext) => {

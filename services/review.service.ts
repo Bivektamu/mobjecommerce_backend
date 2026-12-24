@@ -47,6 +47,7 @@ export async function updateReview(
   id: string,
   rating: number,
   review: string,
+  ownerId: string,
 ): Promise<ReviewDocument | null> {
   const validateSchema: ValidateSchema[] = [
     { value: rating, name: "rating", type: "number" },
@@ -55,19 +56,40 @@ export async function updateReview(
 
   validateOrThrow(validateSchema, "Edit Review fields error");
 
+  const existing = await Review.findById(id);
+
+  if (!existing) {
+    throw gqlError("Review not found", ErrorCode.NOT_FOUND);
+  }
+
+  if (existing.userId.toString() !== ownerId) {
+    throw gqlError("User not authorized", ErrorCode.FORBIDDEN);
+  }
+
   return Review.findByIdAndUpdate(id, {
     rating,
     review,
   });
 }
 
-export async function deleteReview(id: string): Promise<{ success: true }> {
-  const deletedReview = await Review.findByIdAndDelete(id);
-  if (deletedReview) {
-    return {
-      success: true,
-    };
+export async function deleteReview(
+  id: string,
+  requesterId: string,
+  isFullAdmin: boolean,
+): Promise<{ success: true }> {
+  const review = await Review.findById(id);
+
+  if (!review) {
+    throw gqlError("Review not found", ErrorCode.NOT_FOUND);
   }
 
-  throw gqlError("Review not found", ErrorCode.NOT_FOUND);
+  if (!isFullAdmin && review.userId.toString() !== requesterId) {
+    throw gqlError("User not authorized", ErrorCode.FORBIDDEN);
+  }
+
+  await review.deleteOne();
+
+  return {
+    success: true,
+  };
 }
