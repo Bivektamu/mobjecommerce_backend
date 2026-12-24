@@ -12,6 +12,7 @@ import "dotenv/config";
 import resolvers from "../gqlSchema/resolvers/index.resolver";
 import typeDefs from "../gqlSchema/typeDefs/index.typeDef";
 import { getAuth } from "../middleware/auth.middleware";
+import { createRateLimiters, type RateLimitConfig } from "../middleware/rateLimit.middleware";
 import cookieParser from "cookie-parser";
 import stripeWebhookHandler from "../webhooks/stripeWebhook";
 
@@ -20,8 +21,14 @@ interface Context {
   res: Response;
 }
 
-export async function createServer() {
+export interface CreateServerOptions {
+  rateLimit?: false | Partial<RateLimitConfig>;
+}
+
+export async function createServer(options: CreateServerOptions = {}) {
   const app = express();
+
+  app.set("trust proxy", 1);
 
   app.post(
     `/webhooks/stripe/${process.env.NODE_ENV}`,
@@ -55,13 +62,21 @@ export async function createServer() {
 
   await server.start();
 
+  const limiters =
+    options.rateLimit === false ? undefined : createRateLimiters(options.rateLimit ?? {});
+
   app.use(
     "/graphql",
     cors<cors.CorsRequest>({
       origin: [process.env.LOCAL_URI!, process.env.PROD_URI!],
       credentials: true,
     }),
-    express.json(),
+  );
+  if (limiters) app.use("/graphql", limiters.general);
+  app.use("/graphql", express.json());
+  if (limiters) app.use("/graphql", limiters.auth);
+  app.use(
+    "/graphql",
     expressMiddleware(server, {
       context: async ({ req, res }) => ({
         req,

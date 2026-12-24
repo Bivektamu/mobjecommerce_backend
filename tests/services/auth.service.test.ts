@@ -1,4 +1,5 @@
 import User from "../../dataLayer/schema/User";
+import { TEST_ADMIN_PASSWORD } from "../helpers/adminCredentials";
 import { seedAdmin } from "../helpers/seed";
 import { createUser } from "../../services/user.service";
 import {
@@ -29,10 +30,7 @@ describe("auth service", () => {
   it("logs in an admin with the env credentials and stores a refresh token", async () => {
     const admin = await seedAdmin();
 
-    const result = await logInAdmin(
-      process.env.ADMIN_EMAIL as string,
-      process.env.ADMIN_PASSWORD as string,
-    );
+    const result = await logInAdmin(process.env.ADMIN_EMAIL as string, TEST_ADMIN_PASSWORD);
 
     expect(result.accessToken).toBeTruthy();
     expect(result.refreshToken).toBeTruthy();
@@ -42,11 +40,20 @@ describe("auth service", () => {
     expect(stored?.refreshToken).toBe(result.refreshToken);
   });
 
-  it("rejects wrong admin credentials", async () => {
+  it("rejects a wrong admin password with BAD_CREDENTIALS", async () => {
     await seedAdmin();
 
     await expectErrorCode(
       logInAdmin(process.env.ADMIN_EMAIL as string, "wrong-password"),
+      ErrorCode.BAD_CREDENTIALS,
+    );
+  });
+
+  it("rejects a wrong admin email with the correct password with BAD_CREDENTIALS", async () => {
+    await seedAdmin();
+
+    await expectErrorCode(
+      logInAdmin("not-admin@example.com", TEST_ADMIN_PASSWORD),
       ErrorCode.BAD_CREDENTIALS,
     );
   });
@@ -56,11 +63,11 @@ describe("auth service", () => {
       firstName: "Not",
       lastName: "Admin",
       email: process.env.ADMIN_EMAIL as string,
-      password: process.env.ADMIN_PASSWORD as string,
+      password: TEST_ADMIN_PASSWORD,
     });
 
     await expectErrorCode(
-      logInAdmin(process.env.ADMIN_EMAIL as string, process.env.ADMIN_PASSWORD as string),
+      logInAdmin(process.env.ADMIN_EMAIL as string, TEST_ADMIN_PASSWORD),
       ErrorCode.WRONG_USER_TYPE,
     );
   });
@@ -69,7 +76,7 @@ describe("auth service", () => {
     await seedAdmin();
 
     await expectErrorCode(
-      logInUser(process.env.ADMIN_EMAIL as string, process.env.ADMIN_PASSWORD as string),
+      logInUser(process.env.ADMIN_EMAIL as string, TEST_ADMIN_PASSWORD),
       ErrorCode.WRONG_USER_TYPE,
     );
   });

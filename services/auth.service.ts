@@ -21,7 +21,8 @@ export async function logInAdmin(
   email: string,
   password: string,
 ): Promise<AuthTokens & { user: CustomJwtPayload }> {
-  if (email !== process.env.ADMIN_EMAIL! || password !== process.env.ADMIN_PASSWORD!) {
+  const passwordMatches = await bcrypt.compare(password, process.env.ADMIN_PASSWORD_HASH!);
+  if (email !== process.env.ADMIN_EMAIL! || !passwordMatches) {
     throw gqlError("Invalid Credentials", ErrorCode.BAD_CREDENTIALS);
   }
   const admin = await User.findOne({ email });

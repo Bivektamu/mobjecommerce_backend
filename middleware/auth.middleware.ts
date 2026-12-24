@@ -9,18 +9,23 @@ export const getAuth = (access_token: string | null) => {
   return auth;
 };
 
+function refreshCookieOptions() {
+  const isProduction = process.env.NODE_ENV === "production";
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? ("none" as const) : ("lax" as const),
+    path: "/graphql",
+  };
+}
+
 export const setCookies = (res: Response, refreshToken: string) => {
   res.cookie("refresh_token", refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
+    ...refreshCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: "/graphql",
   });
 };
 
 export const resetCookies = (res: Response) => {
-  res.clearCookie("refresh_token", {
-    path: "/graphql",
-  });
+  res.clearCookie("refresh_token", refreshCookieOptions());
 };

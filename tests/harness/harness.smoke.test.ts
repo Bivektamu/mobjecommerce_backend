@@ -2,6 +2,7 @@ import http from "http";
 import mongoose from "mongoose";
 import { createServer } from "../../api/app";
 import User from "../../dataLayer/schema/User";
+import { TEST_ADMIN_PASSWORD_HASH } from "../helpers/adminCredentials";
 
 describe("harness infrastructure", () => {
   describe("createServer builder (AC-4)", () => {
@@ -20,7 +21,7 @@ describe("harness infrastructure", () => {
       expect(process.env.JWT_ACCESS_TOKEN_SECRET).toBe("test-access-token-secret");
       expect(process.env.JWT_REFRESH_TOKEN_SECRET).toBe("test-refresh-token-secret");
       expect(process.env.ADMIN_EMAIL).toBe("admin@example.com");
-      expect(process.env.ADMIN_PASSWORD).toBe("TestAdminPass123!");
+      expect(process.env.ADMIN_PASSWORD_HASH).toBe(TEST_ADMIN_PASSWORD_HASH);
       expect(process.env.STRIPE_SECRET_KEY).toBe("sk_test_dummy");
     });
   });

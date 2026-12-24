@@ -2,12 +2,13 @@ import request from "supertest";
 import type { Express } from "express";
 import { createServer } from "../../api/app";
 import { seedAdmin } from "./seed";
+import { TEST_ADMIN_PASSWORD } from "./adminCredentials";
 
 let appPromise: Promise<Express> | undefined;
 
 export function getApp(): Promise<Express> {
   if (!appPromise) {
-    appPromise = createServer().then(({ app }) => app);
+    appPromise = createServer({ rateLimit: false }).then(({ app }) => app);
   }
   return appPromise;
 }
@@ -162,7 +163,7 @@ export async function logInAsAdmin(): Promise<AuthSession> {
     variables: {
       input: {
         email: process.env.ADMIN_EMAIL,
-        password: process.env.ADMIN_PASSWORD,
+        password: TEST_ADMIN_PASSWORD,
       },
     },
   });

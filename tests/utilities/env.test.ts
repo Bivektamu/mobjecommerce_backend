@@ -51,7 +51,7 @@ describe("assertEnv", () => {
         "JWT_ACCESS_TOKEN_SECRET",
         "JWT_REFRESH_TOKEN_SECRET",
         "ADMIN_EMAIL",
-        "ADMIN_PASSWORD",
+        "ADMIN_PASSWORD_HASH",
         "LOCAL_URI",
         "PROD_URI",
         "STRIPE_SECRET_KEY",
@@ -63,6 +63,8 @@ describe("assertEnv", () => {
         "AWS_BUCKET",
       ]),
     );
+    expect(REQUIRED_ENV_VARS).toContain("ADMIN_PASSWORD_HASH");
+    expect(REQUIRED_ENV_VARS).not.toContain("ADMIN_PASSWORD");
     expect(REQUIRED_ENV_VARS).not.toContain("VERCEL");
     expect(REQUIRED_ENV_VARS).not.toContain("ADMIN_ID");
   });

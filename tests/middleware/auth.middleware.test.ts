@@ -61,7 +61,33 @@ describe("getAuth", () => {
 });
 
 describe("setCookies", () => {
-  it("sets the refresh token cookie with the hardened options", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  afterEach(() => {
+    if (originalNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
+
+  it("sets non-production cookies without secure and with sameSite lax", () => {
+    process.env.NODE_ENV = "development";
+    const res = makeFakeResponse();
+
+    setCookies(res, "refresh-token-value");
+
+    expect(res.cookie).toHaveBeenCalledWith("refresh_token", "refresh-token-value", {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: "/graphql",
+    });
+  });
+
+  it("sets production cookies hardened with secure and sameSite none", () => {
+    process.env.NODE_ENV = "production";
     const res = makeFakeResponse();
 
     setCookies(res, "refresh-token-value");
@@ -77,12 +103,43 @@ describe("setCookies", () => {
 });
 
 describe("resetCookies", () => {
-  it("clears only the refresh token cookie on the graphql path", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  afterEach(() => {
+    if (originalNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+  });
+
+  it("clears with options mirroring the non-production set options and no maxAge", () => {
+    process.env.NODE_ENV = "development";
     const res = makeFakeResponse();
 
     resetCookies(res);
 
-    expect(res.clearCookie).toHaveBeenCalledWith("refresh_token", { path: "/graphql" });
+    expect(res.clearCookie).toHaveBeenCalledWith("refresh_token", {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      path: "/graphql",
+    });
+    expect(res.clearCookie).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears with options mirroring the production set options and no maxAge", () => {
+    process.env.NODE_ENV = "production";
+    const res = makeFakeResponse();
+
+    resetCookies(res);
+
+    expect(res.clearCookie).toHaveBeenCalledWith("refresh_token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/graphql",
+    });
     expect(res.clearCookie).toHaveBeenCalledTimes(1);
   });
 });
