@@ -3,7 +3,7 @@ import gqlError from "./graphQLError";
 
 // Full-admin roles can override ownership on writes.
 const FULL_ADMIN_ROLES = new Set<UserRole>([UserRole.ADMIN]);
-// Read-all roles can read cross-user data. Item 23 adds DEMO_ADMIN here only.
+// Read-all roles can read cross-user data. Item 11 adds DEMO_ADMIN here only.
 const READ_ALL_ROLES = new Set<UserRole>([UserRole.ADMIN]);
 // Account roles can use self-service account mutations.
 const ACCOUNT_ROLES = new Set<UserRole>([UserRole.ADMIN, UserRole.CUSTOMER]);

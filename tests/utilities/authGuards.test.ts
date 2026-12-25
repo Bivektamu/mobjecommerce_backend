@@ -33,7 +33,7 @@ const makeContext = (auth: VerifiedUser | null): MyContext => ({
 
 const admin: VerifiedUser = { id: "admin-1", role: UserRole.ADMIN };
 const customer: VerifiedUser = { id: "customer-1", role: UserRole.CUSTOMER };
-// Item 23 adds the enum member; this pins the future role against the current sets.
+// Item 11 adds the enum member; this pins the future role against the current sets.
 const demoAdmin = { id: "demo-1", role: "demo_admin" as UserRole };
 
 describe("requireAuth", () => {
@@ -83,7 +83,7 @@ describe("role capabilities", () => {
     expect(isFullAdmin(demoAdmin)).toBe(false);
   });
 
-  it("marks only admin as read-all until item 23 adds the demo role", () => {
+  it("marks only admin as read-all until item 11 adds the demo role", () => {
     expect(isReadAll(admin)).toBe(true);
     expect(isReadAll(customer)).toBe(false);
     expect(isReadAll(demoAdmin)).toBe(false);
@@ -110,7 +110,7 @@ describe("resolveReadUserId", () => {
     );
   });
 
-  it("rejects a future demo_admin role targeting another id until item 23 adds it to read-all", () => {
+  it("rejects a future demo_admin role targeting another id until item 11 adds it to read-all", () => {
     expect(getErrorCode(() => resolveReadUserId(makeContext(demoAdmin), "customer-1"))).toBe(
       ErrorCode.FORBIDDEN,
     );
@@ -213,7 +213,7 @@ describe("requireOwnerOrReadAll", () => {
     );
   });
 
-  it("rejects a future demo_admin role until item 23 adds it to read-all", () => {
+  it("rejects a future demo_admin role until item 11 adds it to read-all", () => {
     expect(getErrorCode(() => requireOwnerOrReadAll(makeContext(demoAdmin), "customer-1"))).toBe(
       ErrorCode.FORBIDDEN,
     );
