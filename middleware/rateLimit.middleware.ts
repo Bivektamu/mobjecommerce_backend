@@ -32,6 +32,33 @@ export interface RateLimitConfig {
   authMax: number;
 }
 
+export const RATE_LIMIT_ENV = {
+  windowMs: "RATE_LIMIT_WINDOW_MS",
+  generalMax: "RATE_LIMIT_GENERAL_MAX",
+  authMax: "RATE_LIMIT_AUTH_MAX",
+} as const;
+
+function parsePositiveInteger(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return undefined;
+  const parsed = Number(trimmed);
+  return parsed > 0 ? parsed : undefined;
+}
+
+export function resolveRateLimitConfig(overrides: Partial<RateLimitConfig> = {}): RateLimitConfig {
+  const allowEnvOverrides = process.env.NODE_ENV !== "production";
+  const fromEnv = (name: string): number | undefined =>
+    allowEnvOverrides ? parsePositiveInteger(process.env[name]) : undefined;
+
+  return {
+    windowMs: overrides.windowMs ?? fromEnv(RATE_LIMIT_ENV.windowMs) ?? DEFAULT_RATE_LIMIT.windowMs,
+    generalMax:
+      overrides.generalMax ?? fromEnv(RATE_LIMIT_ENV.generalMax) ?? DEFAULT_RATE_LIMIT.generalMax,
+    authMax: overrides.authMax ?? fromEnv(RATE_LIMIT_ENV.authMax) ?? DEFAULT_RATE_LIMIT.authMax,
+  };
+}
+
 function hasAuthFieldInSelectionSet(
   selectionSet: SelectionSetNode,
   fragments: Map<string, FragmentDefinitionNode>,
@@ -99,9 +126,7 @@ export function createRateLimiters(overrides: Partial<RateLimitConfig> = {}): {
   general: RequestHandler;
   auth: RequestHandler;
 } {
-  const windowMs = overrides.windowMs ?? DEFAULT_RATE_LIMIT.windowMs;
-  const generalMax = overrides.generalMax ?? DEFAULT_RATE_LIMIT.generalMax;
-  const authMax = overrides.authMax ?? DEFAULT_RATE_LIMIT.authMax;
+  const { windowMs, generalMax, authMax } = resolveRateLimitConfig(overrides);
 
   const general = rateLimit({
     windowMs,
