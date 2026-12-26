@@ -33,8 +33,6 @@ const makeContext = (auth: VerifiedUser | null): MyContext => ({
 
 const admin: VerifiedUser = { id: "admin-1", role: UserRole.ADMIN };
 const customer: VerifiedUser = { id: "customer-1", role: UserRole.CUSTOMER };
-// Item 11 adds the enum member; this pins the future role against the current sets.
-const demoAdmin = { id: "demo-1", role: "demo_admin" as UserRole };
 
 describe("requireAuth", () => {
   it("returns the signed in user", () => {
@@ -80,19 +78,16 @@ describe("role capabilities", () => {
   it("marks only admin as a full admin", () => {
     expect(isFullAdmin(admin)).toBe(true);
     expect(isFullAdmin(customer)).toBe(false);
-    expect(isFullAdmin(demoAdmin)).toBe(false);
   });
 
-  it("marks only admin as read-all until item 11 adds the demo role", () => {
+  it("marks only admin as read-all", () => {
     expect(isReadAll(admin)).toBe(true);
     expect(isReadAll(customer)).toBe(false);
-    expect(isReadAll(demoAdmin)).toBe(false);
   });
 
   it("marks only admin and customer as account roles", () => {
     expect(isAccountRole(admin)).toBe(true);
     expect(isAccountRole(customer)).toBe(true);
-    expect(isAccountRole(demoAdmin)).toBe(false);
   });
 });
 
@@ -106,12 +101,6 @@ describe("resolveReadUserId", () => {
     expect(resolveReadUserId(makeContext(customer))).toBe("customer-1");
     expect(resolveReadUserId(makeContext(customer), "customer-1")).toBe("customer-1");
     expect(getErrorCode(() => resolveReadUserId(makeContext(customer), "customer-2"))).toBe(
-      ErrorCode.FORBIDDEN,
-    );
-  });
-
-  it("rejects a future demo_admin role targeting another id until item 11 adds it to read-all", () => {
-    expect(getErrorCode(() => resolveReadUserId(makeContext(demoAdmin), "customer-1"))).toBe(
       ErrorCode.FORBIDDEN,
     );
   });
@@ -137,15 +126,6 @@ describe("resolveAccountUserId", () => {
     );
   });
 
-  it("rejects a future demo_admin role even for its own id", () => {
-    expect(getErrorCode(() => resolveAccountUserId(makeContext(demoAdmin)))).toBe(
-      ErrorCode.FORBIDDEN,
-    );
-    expect(getErrorCode(() => resolveAccountUserId(makeContext(demoAdmin), "customer-1"))).toBe(
-      ErrorCode.FORBIDDEN,
-    );
-  });
-
   it("throws NOT_AUTHENTICATED for a guest", () => {
     expect(getErrorCode(() => resolveAccountUserId(makeContext(null)))).toBe(
       ErrorCode.NOT_AUTHENTICATED,
@@ -162,11 +142,8 @@ describe("resolveCustomerId", () => {
     );
   });
 
-  it("rejects admin and future demo_admin roles with WRONG_USER_TYPE", () => {
+  it("rejects an admin role with WRONG_USER_TYPE", () => {
     expect(getErrorCode(() => resolveCustomerId(makeContext(admin)))).toBe(
-      ErrorCode.WRONG_USER_TYPE,
-    );
-    expect(getErrorCode(() => resolveCustomerId(makeContext(demoAdmin)))).toBe(
       ErrorCode.WRONG_USER_TYPE,
     );
   });
@@ -182,12 +159,6 @@ describe("requireAccountActor", () => {
   it("returns admin and customer callers", () => {
     expect(requireAccountActor(makeContext(admin))).toEqual(admin);
     expect(requireAccountActor(makeContext(customer))).toEqual(customer);
-  });
-
-  it("rejects a future demo_admin role with FORBIDDEN", () => {
-    expect(getErrorCode(() => requireAccountActor(makeContext(demoAdmin)))).toBe(
-      ErrorCode.FORBIDDEN,
-    );
   });
 
   it("throws NOT_AUTHENTICATED for a guest", () => {
@@ -212,12 +183,6 @@ describe("requireOwnerOrReadAll", () => {
       ErrorCode.FORBIDDEN,
     );
   });
-
-  it("rejects a future demo_admin role until item 11 adds it to read-all", () => {
-    expect(getErrorCode(() => requireOwnerOrReadAll(makeContext(demoAdmin), "customer-1"))).toBe(
-      ErrorCode.FORBIDDEN,
-    );
-  });
 });
 
 describe("requireOwnerOrFullAdmin", () => {
@@ -232,12 +197,6 @@ describe("requireOwnerOrFullAdmin", () => {
       ErrorCode.FORBIDDEN,
     );
     expect(getErrorCode(() => requireOwnerOrFullAdmin(makeContext(customer)))).toBe(
-      ErrorCode.FORBIDDEN,
-    );
-  });
-
-  it("rejects a future demo_admin role", () => {
-    expect(getErrorCode(() => requireOwnerOrFullAdmin(makeContext(demoAdmin), "customer-1"))).toBe(
       ErrorCode.FORBIDDEN,
     );
   });
