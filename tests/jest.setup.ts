@@ -11,3 +11,5 @@ process.env.ADMIN_PASSWORD_HASH = TEST_ADMIN_PASSWORD_HASH;
 process.env.LOCAL_URI = "http://localhost:3000";
 process.env.PROD_URI = "http://localhost:3001";
 process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
+process.env.GOOGLE_CLIENT_ID = "google-client-id-test";
+process.env.GOOGLE_CLIENT_SECRET = "google-client-secret-test";

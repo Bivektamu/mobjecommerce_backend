@@ -2,14 +2,7 @@ import "dotenv/config";
 import bcrypt from "bcrypt";
 import { OAuth2Client } from "google-auth-library";
 import User from "../dataLayer/schema/User";
-import {
-  AuthTokens,
-  CustomJwtPayload,
-  ErrorCode,
-  GoogleUserInfo,
-  UserRole,
-  ValidateSchema,
-} from "../types";
+import { AuthTokens, CustomJwtPayload, ErrorCode, UserRole, ValidateSchema } from "../types";
 import gqlError from "../utilities/graphQLError";
 import { createJwtTokens } from "../utilities/jwt";
 import { validateOrThrow } from "../utilities/validateForm";
@@ -87,20 +80,44 @@ export async function logInUser(
   return { accessToken, refreshToken, user };
 }
 
+// The frontend uses @react-oauth/google's useGoogleLogin (flow: "auth-code",
+// redirect_uri: "postmessage") with a custom button for full control over the
+// UI and loading state. That flow returns a one-time authorization code.
+// We exchange the code for Google tokens here (needs GOOGLE_CLIENT_SECRET),
+// then verify the returned ID token and build the user from its payload.
+// "postmessage" is the redirect URI used by Google's popup code flow.
 export async function logInWithGoogle(
-  credential: string,
+  code: string,
 ): Promise<AuthTokens & { user: CustomJwtPayload }> {
-  if (!credential) throw gqlError("Goggle Credential not provided", ErrorCode.GOOGLE_ERROR);
+  if (!code) throw gqlError("Google code not provided", ErrorCode.GOOGLE_ERROR);
 
-  const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+  const googleClientId = process.env.GOOGLE_CLIENT_ID!;
+  const client = new OAuth2Client({
+    clientId: googleClientId,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    redirectUri: "postmessage",
+  });
 
-  const tokenInfo = await client.getTokenInfo(credential);
-
-  if (tokenInfo.aud !== process.env.GOOGLE_CLIENT_ID) {
-    throw gqlError("Goggle verification failed", ErrorCode.GOOGLE_ERROR);
+  let payload;
+  try {
+    const { tokens } = await client.getToken(code);
+    if (!tokens.id_token) {
+      throw new Error("Google did not return an ID token");
+    }
+    const ticket = await client.verifyIdToken({
+      idToken: tokens.id_token,
+      audience: googleClientId,
+    });
+    payload = ticket.getPayload();
+  } catch {
+    throw gqlError("Google verification failed", ErrorCode.GOOGLE_ERROR);
   }
-  const { email } = tokenInfo;
-  let user = await User.findOne({ email });
+
+  if (!payload?.email || !payload.email_verified) {
+    throw gqlError("Google verification failed", ErrorCode.GOOGLE_ERROR);
+  }
+
+  let user = await User.findOne({ email: payload.email });
 
   const jwtPayload: CustomJwtPayload = {
     role: UserRole.CUSTOMER,
@@ -108,21 +125,14 @@ export async function logInWithGoogle(
   };
 
   if (!user) {
-    const response = await client.request<GoogleUserInfo>({
-      url: "https://www.googleapis.com/oauth2/v3/userinfo",
-      headers: {
-        Authorization: `Bearer ${credential}`,
-      },
-    });
-
-    const { family_name, given_name, sub } = response.data;
+    const [firstNameFromFull, ...restOfFull] = (payload.name ?? "").split(" ");
 
     user = new User({
-      firstName: given_name,
-      lastName: family_name,
-      email,
+      firstName: payload.given_name ?? firstNameFromFull ?? "",
+      lastName: payload.family_name ?? restOfFull.join(" "),
+      email: payload.email,
       role: UserRole.CUSTOMER,
-      googleId: sub,
+      googleId: payload.sub,
     });
 
     await user.save();

@@ -42,7 +42,7 @@ const authResolver = {
     },
 
     logInGoogleUser: async (_parent: unknown, args: LogInGoogleUserArgs, context: MyContext) => {
-      const result = await logInWithGoogle(args.credential);
+      const result = await logInWithGoogle(args.code);
       setCookies(context.res, result.refreshToken);
 
       return {

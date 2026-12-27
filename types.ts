@@ -260,17 +260,6 @@ export enum Size {
   XL = "XL",
 }
 
-export interface GoogleUserInfo {
-  sub: string;
-  name: string;
-  given_name: string;
-  family_name: string;
-  picture: string;
-  email: string;
-  email_verified: boolean;
-  locale: string;
-}
-
 /* GraphQL resolver argument shapes. They mirror the type definitions in gqlSchema/typeDefs. */
 
 export type NoArgs = Record<string, never>;
@@ -466,7 +455,7 @@ export interface UpdateAccountData {
 }
 
 export interface LogInGoogleUserArgs {
-  credential: string;
+  code: string;
 }
 
 export interface ChangePasswordInput {

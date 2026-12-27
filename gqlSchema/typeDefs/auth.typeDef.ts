@@ -30,7 +30,7 @@ const authTypeDef = gql`
     logInAdmin(input: LogInInput!): getAuthStatusPayload
     logInUser(input: LogInInput!): getAuthStatusPayload
     logOutUser: getAuthStatusPayload
-    logInGoogleUser(credential: String!): getAuthStatusPayload
+    logInGoogleUser(code: String!): getAuthStatusPayload
     changePassWord(input: ChangePassword): Boolean
     refreshToken: getAuthStatusPayload
   }

@@ -1,3 +1,4 @@
+import { OAuth2Client } from "google-auth-library";
 import User from "../../dataLayer/schema/User";
 import { TEST_ADMIN_PASSWORD } from "../helpers/adminCredentials";
 import { seedAdmin } from "../helpers/seed";
@@ -6,10 +7,37 @@ import {
   changePassword,
   logInAdmin,
   logInUser,
+  logInWithGoogle,
   logOut,
   refreshAccessToken,
 } from "../../services/auth.service";
 import { ErrorCode } from "../../types";
+
+const mockGetToken = jest.fn();
+const mockVerifyIdToken = jest.fn();
+
+jest.mock("google-auth-library", () => ({
+  OAuth2Client: jest.fn().mockImplementation(() => ({
+    getToken: mockGetToken,
+    verifyIdToken: mockVerifyIdToken,
+  })),
+}));
+
+const OAuth2ClientMock = OAuth2Client as unknown as jest.Mock;
+
+const googlePayload = {
+  sub: "google-sub-123",
+  email: "google.user@example.com",
+  email_verified: true,
+  given_name: "Grace",
+  family_name: "Hopper",
+  name: "Grace Hopper",
+};
+
+function mockGoogleExchange(payload: Record<string, unknown> | undefined = googlePayload): void {
+  mockGetToken.mockResolvedValue({ tokens: { id_token: "google-id-token" } });
+  mockVerifyIdToken.mockResolvedValue({ getPayload: () => payload });
+}
 
 function getErrorCode(error: unknown): string | undefined {
   return (error as { extensions?: { code?: string } }).extensions?.code;
@@ -27,6 +55,106 @@ async function expectErrorCode(promise: Promise<unknown>, code: string): Promise
 }
 
 describe("auth service", () => {
+  beforeEach(() => {
+    mockGetToken.mockReset();
+    mockVerifyIdToken.mockReset();
+    OAuth2ClientMock.mockClear();
+  });
+
+  it("creates a customer from an exchanged Google authorization code", async () => {
+    mockGoogleExchange();
+
+    const result = await logInWithGoogle("google-auth-code");
+
+    expect(OAuth2ClientMock).toHaveBeenCalledWith({
+      clientId: "google-client-id-test",
+      clientSecret: "google-client-secret-test",
+      redirectUri: "postmessage",
+    });
+    expect(mockGetToken).toHaveBeenCalledWith("google-auth-code");
+    expect(mockVerifyIdToken).toHaveBeenCalledWith({
+      idToken: "google-id-token",
+      audience: "google-client-id-test",
+    });
+    expect(result.user.role).toBe("customer");
+
+    const stored = await User.findById(result.user.id);
+    expect(stored).toMatchObject({
+      firstName: "Grace",
+      lastName: "Hopper",
+      email: "google.user@example.com",
+      googleId: "google-sub-123",
+      role: "customer",
+    });
+    expect(stored?.password).toBeUndefined();
+    expect(stored?.refreshToken).toBe(result.refreshToken);
+  });
+
+  it("logs in an existing Google user by email without creating a duplicate", async () => {
+    await User.create({
+      firstName: "Existing",
+      lastName: "User",
+      email: "google.user@example.com",
+      googleId: "google-sub-123",
+      role: "customer",
+    });
+    mockGoogleExchange();
+
+    const result = await logInWithGoogle("google-auth-code");
+
+    expect(result.user.role).toBe("customer");
+    expect(await User.countDocuments({ email: "google.user@example.com" })).toBe(1);
+    const stored = await User.findById(result.user.id);
+    expect(stored?.firstName).toBe("Existing");
+    expect(stored?.refreshToken).toBe(result.refreshToken);
+  });
+
+  it("falls back to the full name when given_name and family_name are missing", async () => {
+    mockGoogleExchange({
+      sub: "google-sub-456",
+      email: "nameless.claims@example.com",
+      email_verified: true,
+      name: "Ada Lovelace",
+    });
+
+    const result = await logInWithGoogle("google-auth-code");
+    const stored = await User.findById(result.user.id);
+
+    expect(stored).toMatchObject({ firstName: "Ada", lastName: "Lovelace" });
+  });
+
+  it("rejects a Google code exchange failure with GOOGLE_ERROR", async () => {
+    mockGetToken.mockRejectedValue(new Error("invalid_grant"));
+
+    await expectErrorCode(logInWithGoogle("used-code"), ErrorCode.GOOGLE_ERROR);
+    expect(mockVerifyIdToken).not.toHaveBeenCalled();
+  });
+
+  it("rejects a Google response without an ID token with GOOGLE_ERROR", async () => {
+    mockGetToken.mockResolvedValue({ tokens: { access_token: "only-access-token" } });
+
+    await expectErrorCode(logInWithGoogle("google-auth-code"), ErrorCode.GOOGLE_ERROR);
+    expect(mockVerifyIdToken).not.toHaveBeenCalled();
+  });
+
+  it("rejects an ID token that fails verification with GOOGLE_ERROR", async () => {
+    mockGetToken.mockResolvedValue({ tokens: { id_token: "google-id-token" } });
+    mockVerifyIdToken.mockRejectedValue(new Error("Wrong recipient"));
+
+    await expectErrorCode(logInWithGoogle("google-auth-code"), ErrorCode.GOOGLE_ERROR);
+  });
+
+  it("rejects a Google payload without a verified email with GOOGLE_ERROR", async () => {
+    mockGoogleExchange({ ...googlePayload, email_verified: false });
+
+    await expectErrorCode(logInWithGoogle("google-auth-code"), ErrorCode.GOOGLE_ERROR);
+  });
+
+  it("rejects an empty Google authorization code with GOOGLE_ERROR", async () => {
+    await expectErrorCode(logInWithGoogle(""), ErrorCode.GOOGLE_ERROR);
+    expect(mockGetToken).not.toHaveBeenCalled();
+  });
+
   it("logs in an admin with the env credentials and stores a refresh token", async () => {
     const admin = await seedAdmin();
 

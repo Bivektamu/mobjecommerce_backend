@@ -57,6 +57,7 @@ describe("assertEnv", () => {
         "STRIPE_SECRET_KEY",
         "STRIPE_WEBHOOK_SECRET",
         "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
         "AWS_REGION",
         "AWS_ACCESS_KEY_ID",
         "AWS_SECRET_ACCESS_KEY",

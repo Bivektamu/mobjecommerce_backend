@@ -40,7 +40,7 @@ npx jest --config jest.config.json --runInBand   # serial run
 
 ## Gotchas
 
-- Excluded on purpose, because they need live services: `createProduct` and `editProduct` (S3), `createPaymentIntent` and `orderByPaymentIntent` (Stripe), and `logInGoogleUser` (Google).
+- Excluded on purpose, because they need live services: `createProduct` and `editProduct` (S3), `createPaymentIntent` and `orderByPaymentIntent` (Stripe), and `logInGoogleUser` (Google). The Google code exchange and ID token verification paths are covered directly in `tests/services/auth.service.test.ts` with a mocked `OAuth2Client`.
 - The first run downloads the MongoDB binary. CI caches `~/.cache/mongodb-binaries` to keep it fast.
 - `autoIndex` is off in tests to mirror production, where the unique `googleId` index would reject users without a Google id.
 
